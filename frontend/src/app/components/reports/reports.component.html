@@ -1,0 +1,408 @@
+<div class="hr-page-header">
+  <div>
+    <h1 class="hr-page-title">HR Reports &amp; Analytics</h1>
+    <p class="hr-page-subtitle">
+      Live summaries computed directly from Employee, Department, Leave Type, Leave Request &amp; Attendance APIs
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    <button type="button" class="btn btn-light border" (click)="loadData()" [disabled]="loading()">
+      <i class="bi bi-arrow-clockwise me-1"></i>Refresh Data
+    </button>
+    <button type="button" class="btn btn-hr-primary" (click)="exportCurrentReport()" [disabled]="loading()">
+      <i class="bi bi-download me-1"></i>Export CSV
+    </button>
+  </div>
+</div>
+
+<app-error-banner [error]="error()" (retry)="loadData()" />
+
+<!-- Report Tabs (Fernly Pill Segmented Control) -->
+<div class="mb-3">
+  <div class="fy-seg">
+    <button
+      type="button"
+      class="fy-seg-btn"
+      [class.active]="activeTab() === 'employee-summary'"
+      (click)="activeTab.set('employee-summary')"
+    >
+      <i class="bi bi-people me-1"></i>Employee Summary
+    </button>
+    <button
+      type="button"
+      class="fy-seg-btn"
+      [class.active]="activeTab() === 'department-employees'"
+      (click)="activeTab.set('department-employees')"
+    >
+      <i class="bi bi-building me-1"></i>Department-wise
+    </button>
+    <button
+      type="button"
+      class="fy-seg-btn"
+      [class.active]="activeTab() === 'monthly-attendance'"
+      (click)="activeTab.set('monthly-attendance')"
+    >
+      <i class="bi bi-calendar3 me-1"></i>Monthly Attendance
+    </button>
+    <button
+      type="button"
+      class="fy-seg-btn"
+      [class.active]="activeTab() === 'leave-history'"
+      (click)="activeTab.set('leave-history')"
+    >
+      <i class="bi bi-clock-history me-1"></i>Leave History
+    </button>
+    <button
+      type="button"
+      class="fy-seg-btn"
+      [class.active]="activeTab() === 'leave-status'"
+      (click)="activeTab.set('leave-status')"
+    >
+      <i class="bi bi-pie-chart me-1"></i>Leave Status
+    </button>
+  </div>
+</div>
+
+<!-- Filters Bar -->
+<div class="hr-card p-3 mb-4">
+  <div class="row g-3 align-items-end">
+    <div class="col-12 col-sm-6 col-md-2">
+      <label class="form-label" for="repFromDate">From Date</label>
+      <input id="repFromDate" type="date" class="form-control" [ngModel]="fromDate()" (ngModelChange)="fromDate.set($event)" />
+    </div>
+    <div class="col-12 col-sm-6 col-md-2">
+      <label class="form-label" for="repToDate">To Date</label>
+      <input id="repToDate" type="date" class="form-control" [ngModel]="toDate()" (ngModelChange)="toDate.set($event)" />
+    </div>
+    <div class="col-12 col-sm-6 col-md-2">
+      <label class="form-label" for="repDept">Department</label>
+      <select id="repDept" class="form-select" [ngModel]="selectedDepartmentId()" (ngModelChange)="selectedDepartmentId.set($event)">
+        <option value="">All Departments</option>
+        @for (dept of departments(); track dept.departmentId) {
+          <option [value]="dept.departmentId">{{ dept.departmentName }}</option>
+        }
+      </select>
+    </div>
+    <div class="col-12 col-sm-6 col-md-2">
+      <label class="form-label" for="repEmp">Employee</label>
+      <select id="repEmp" class="form-select" [ngModel]="selectedEmployeeId()" (ngModelChange)="selectedEmployeeId.set($event)">
+        <option value="">All Employees</option>
+        @for (emp of employees(); track emp.employeeId) {
+          <option [value]="emp.employeeId">{{ emp.firstName }} {{ emp.lastName }}</option>
+        }
+      </select>
+    </div>
+    <div class="col-12 col-sm-6 col-md-2">
+      <label class="form-label" for="repStatus">Leave Status</label>
+      <select id="repStatus" class="form-select" [ngModel]="selectedLeaveStatus()" (ngModelChange)="selectedLeaveStatus.set($event)">
+        <option value="">All Statuses</option>
+        <option value="PENDING">Pending</option>
+        <option value="APPROVED">Approved</option>
+        <option value="REJECTED">Rejected</option>
+        <option value="CANCELLED">Cancelled</option>
+      </select>
+    </div>
+    <div class="col-12 col-sm-6 col-md-2">
+      <button type="button" class="btn btn-light border w-100" (click)="resetFilters()">
+        <i class="bi bi-x-circle me-1"></i>Reset Filters
+      </button>
+    </div>
+  </div>
+
+  @if (activeTab() === 'monthly-attendance') {
+    <div class="row g-3 mt-1 pt-2 border-top">
+      <div class="col-6 col-md-2">
+        <label class="form-label" for="repMonth">Attendance Month</label>
+        <select id="repMonth" class="form-select" [ngModel]="attendanceMonth()" (ngModelChange)="attendanceMonth.set(+$event)">
+          @for (m of months; track m.value) {
+            <option [value]="m.value">{{ m.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label" for="repYear">Attendance Year</label>
+        <select id="repYear" class="form-select" [ngModel]="attendanceYear()" (ngModelChange)="attendanceYear.set(+$event)">
+          @for (y of years; track y) {
+            <option [value]="y">{{ y }}</option>
+          }
+        </select>
+      </div>
+    </div>
+  }
+</div>
+
+@if (loading()) {
+  <div class="hr-card p-4">
+    <app-loading-spinner message="Generating reports from Spring Boot data..." />
+  </div>
+} @else {
+  <!-- 1. EMPLOYEE SUMMARY REPORT -->
+  @if (activeTab() === 'employee-summary') {
+    <div class="row g-3 mb-4">
+      <div class="col-md-4">
+        <div class="hr-card p-3">
+          <div class="small text-muted fw-semibold">Filtered Employees</div>
+          <div class="fs-3 fw-bold text-primary">{{ filteredEmployees().length }}</div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="hr-card p-3">
+          <div class="small text-muted fw-semibold">Active Employees</div>
+          <div class="fs-3 fw-bold text-success">{{ activeFilteredEmployeesCount() }}</div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="hr-card p-3">
+          <div class="small text-muted fw-semibold">Inactive Employees</div>
+          <div class="fs-3 fw-bold text-secondary">{{ filteredEmployees().length - activeFilteredEmployeesCount() }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hr-card overflow-hidden">
+      @if (filteredEmployees().length === 0) {
+        <app-empty-state title="No matching employees" description="Adjust filters to view employee summary records." />
+      } @else {
+        <div class="table-responsive">
+          <table class="table hr-table align-middle">
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Employee Name</th>
+                <th>Department</th>
+                <th>Designation</th>
+                <th>Joining Date</th>
+                <th>Approved Leave Days</th>
+                <th>Attendance Entries</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of employeeSummaryRows(); track row.employee.employeeId) {
+                <tr>
+                  <td><span class="hr-code-chip">{{ row.employee.employeeCode }}</span></td>
+                  <td>
+                    <div class="fw-semibold">{{ row.employee.firstName }} {{ row.employee.lastName }}</div>
+                    <div class="small text-muted">{{ row.employee.email }}</div>
+                  </td>
+                  <td>{{ row.employee.departmentName || '—' }}</td>
+                  <td>{{ row.employee.designation }}</td>
+                  <td>{{ row.employee.joiningDate | hrDate }}</td>
+                  <td><strong>{{ row.approvedLeaveDays }}</strong> days</td>
+                  <td>{{ row.attendanceCount }} records</td>
+                  <td><app-status-badge [status]="row.employee.status" /></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- 2. DEPARTMENT-WISE EMPLOYEE REPORT -->
+  @if (activeTab() === 'department-employees') {
+    <div class="row g-3">
+      <div class="col-12 col-lg-5">
+        <app-chart-card
+          title="Employees per Department"
+          subtitle="Active vs total headcount distribution"
+          type="bar"
+          [labels]="deptReportLabels()"
+          [datasets]="deptReportDatasets()"
+          [height]="280"
+        />
+      </div>
+      <div class="col-12 col-lg-7">
+        <div class="hr-card overflow-hidden h-100">
+          @if (departmentReportRows().length === 0) {
+            <app-empty-state title="No departments found" description="Create departments to view headcount breakdown." />
+          } @else {
+            <div class="table-responsive">
+              <table class="table hr-table align-middle">
+                <thead>
+                  <tr>
+                    <th>Code</th>
+                    <th>Department</th>
+                    <th>Location</th>
+                    <th>Total</th>
+                    <th>Active</th>
+                    <th>Inactive</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of departmentReportRows(); track row.department.departmentId) {
+                    <tr>
+                      <td><span class="hr-code-chip">{{ row.department.departmentCode }}</span></td>
+                      <td class="fw-semibold">{{ row.department.departmentName }}</td>
+                      <td>{{ row.department.location }}</td>
+                      <td><strong>{{ row.total }}</strong></td>
+                      <td class="text-success fw-semibold">{{ row.active }}</td>
+                      <td class="text-muted">{{ row.inactive }}</td>
+                      <td><app-status-badge [status]="row.department.active" /></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- 3. MONTHLY ATTENDANCE SUMMARY -->
+  @if (activeTab() === 'monthly-attendance') {
+    <div class="row g-3">
+      <div class="col-12 col-lg-4">
+        <app-chart-card
+          title="Monthly Attendance Breakdown"
+          subtitle="Totals for selected month & year"
+          type="doughnut"
+          [labels]="['Present', 'Absent', 'Half Day', 'On Leave']"
+          [datasets]="monthlyAttendanceChartDatasets()"
+          [height]="280"
+        />
+      </div>
+      <div class="col-12 col-lg-8">
+        <div class="hr-card overflow-hidden h-100">
+          @if (monthlyAttendanceRows().length === 0) {
+            <app-empty-state title="No attendance records" description="No attendance records found for the selected month and filters." />
+          } @else {
+            <div class="table-responsive">
+              <table class="table hr-table align-middle">
+                <thead>
+                  <tr>
+                    <th>Code</th>
+                    <th>Employee</th>
+                    <th>Department</th>
+                    <th>Present</th>
+                    <th>Absent</th>
+                    <th>Half Day</th>
+                    <th>On Leave</th>
+                    <th>Total Logged</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of monthlyAttendanceRows(); track row.employee.employeeId) {
+                    <tr>
+                      <td><span class="hr-code-chip">{{ row.employee.employeeCode }}</span></td>
+                      <td class="fw-semibold">{{ row.employee.firstName }} {{ row.employee.lastName }}</td>
+                      <td>{{ row.employee.departmentName || '—' }}</td>
+                      <td class="text-success fw-semibold">{{ row.present }}</td>
+                      <td class="text-danger fw-semibold">{{ row.absent }}</td>
+                      <td class="text-warning fw-semibold">{{ row.halfDay }}</td>
+                      <td class="text-primary fw-semibold">{{ row.onLeave }}</td>
+                      <td><strong>{{ row.total }}</strong></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- 4. EMPLOYEE LEAVE HISTORY REPORT -->
+  @if (activeTab() === 'leave-history') {
+    <div class="hr-card overflow-hidden">
+      @if (filteredLeaveRequests().length === 0) {
+        <app-empty-state title="No leave history matching filters" description="Try broadening the date range, department, employee, or leave status." />
+      } @else {
+        <div class="table-responsive">
+          <table class="table hr-table align-middle">
+            <thead>
+              <tr>
+                <th>Req ID</th>
+                <th>Employee</th>
+                <th>Department</th>
+                <th>Leave Type</th>
+                <th>From Date</th>
+                <th>To Date</th>
+                <th>Days</th>
+                <th>Status</th>
+                <th>Remarks</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (req of filteredLeaveRequests(); track req.leaveRequestId) {
+                <tr>
+                  <td>#{{ req.leaveRequestId }}</td>
+                  <td>
+                    <div class="fw-semibold">{{ req.employeeName }}</div>
+                    <div class="small text-muted">{{ req.employeeCode }}</div>
+                  </td>
+                  <td>{{ req.departmentName || '—' }}</td>
+                  <td>{{ req.leaveTypeName }}</td>
+                  <td>{{ req.fromDate | hrDate }}</td>
+                  <td>{{ req.toDate | hrDate }}</td>
+                  <td>{{ req.totalDays }}d</td>
+                  <td><app-status-badge [status]="req.status" /></td>
+                  <td class="small text-muted">{{ req.reviewRemarks || '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- 5. LEAVE STATUS SUMMARY -->
+  @if (activeTab() === 'leave-status') {
+    <div class="row g-3">
+      <div class="col-12 col-lg-5">
+        <app-chart-card
+          title="Leave Status Distribution"
+          subtitle="Filtered leave requests by status"
+          type="pie"
+          [labels]="['Pending', 'Approved', 'Rejected', 'Cancelled']"
+          [datasets]="leaveStatusChartDatasets()"
+          [height]="280"
+        />
+      </div>
+      <div class="col-12 col-lg-7">
+        <div class="hr-card overflow-hidden h-100">
+          @if (leaveTypeSummaryRows().length === 0) {
+            <app-empty-state title="No leave types or requests" description="No leave data matches the current filters." />
+          } @else {
+            <div class="table-responsive">
+              <table class="table hr-table align-middle">
+                <thead>
+                  <tr>
+                    <th>Leave Type</th>
+                    <th>Annual Quota</th>
+                    <th>Pending</th>
+                    <th>Approved</th>
+                    <th>Rejected</th>
+                    <th>Cancelled</th>
+                    <th>Total Days Approved</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of leaveTypeSummaryRows(); track row.leaveType.leaveTypeId) {
+                    <tr>
+                      <td>
+                        <div class="fw-semibold">{{ row.leaveType.leaveName }}</div>
+                        <div class="small text-muted">{{ row.leaveType.leaveCode }}</div>
+                      </td>
+                      <td>{{ row.leaveType.annualQuota }}d</td>
+                      <td class="text-warning fw-semibold">{{ row.pending }}</td>
+                      <td class="text-success fw-semibold">{{ row.approved }}</td>
+                      <td class="text-danger fw-semibold">{{ row.rejected }}</td>
+                      <td class="text-muted">{{ row.cancelled }}</td>
+                      <td><strong>{{ row.approvedDays }}d</strong></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  }
+}

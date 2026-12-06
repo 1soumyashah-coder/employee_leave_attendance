@@ -1,0 +1,151 @@
+<div class="hr-page-header">
+  <div>
+    <h1 class="hr-page-title">Department Management</h1>
+    <p class="hr-page-subtitle">Manage organizational departments, locations, and active status</p>
+  </div>
+  <button type="button" class="btn btn-hr-primary" (click)="openFormModal()">
+    <i class="bi bi-plus-lg"></i>Add Department
+  </button>
+</div>
+
+<app-error-banner [error]="error()" (retry)="loadData()" />
+
+<!-- Search and Filters -->
+<div class="hr-card p-3 mb-4">
+  <div class="row g-3 align-items-center">
+    <div class="col-12 col-md-5">
+      <div class="input-group">
+        <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+        <input
+          type="search"
+          class="form-control border-start-0"
+          placeholder="Search by department name or code..."
+          [ngModel]="searchTerm()"
+          (ngModelChange)="onSearchChange($event)"
+        />
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <select
+        class="form-select"
+        [ngModel]="statusFilter()"
+        (ngModelChange)="onStatusFilterChange($event)"
+        aria-label="Filter by status"
+      >
+        <option value="ALL">All Statuses</option>
+        <option value="ACTIVE">Active Only</option>
+        <option value="INACTIVE">Inactive Only</option>
+      </select>
+    </div>
+    <div class="col-6 col-md-4 text-md-end">
+      <span class="small text-muted">
+        Showing <strong>{{ filteredDepartments().length }}</strong> of
+        <strong>{{ departments().length }}</strong> departments
+      </span>
+    </div>
+  </div>
+</div>
+
+<!-- Departments Table -->
+<div class="hr-card overflow-hidden">
+  @if (loading()) {
+    <app-loading-spinner message="Loading departments..." />
+  } @else if (filteredDepartments().length === 0) {
+    <app-empty-state
+      icon="bi-building"
+      title="No Departments Found"
+      description="No departments match your current search or filter criteria."
+      actionLabel="Add Department"
+      actionIcon="bi-plus-lg"
+      (action)="openFormModal()"
+    />
+  } @else {
+    <div class="table-responsive">
+      <table class="table hr-table align-middle">
+        <thead>
+          <tr>
+            <th class="hr-sortable-th" (click)="toggleSort('departmentId')">
+              ID <i [class]="sortIcon('departmentId')"></i>
+            </th>
+            <th class="hr-sortable-th" (click)="toggleSort('departmentCode')">
+              Code <i [class]="sortIcon('departmentCode')"></i>
+            </th>
+            <th class="hr-sortable-th" (click)="toggleSort('departmentName')">
+              Department Name <i [class]="sortIcon('departmentName')"></i>
+            </th>
+            <th class="hr-sortable-th" (click)="toggleSort('location')">
+              Location <i [class]="sortIcon('location')"></i>
+            </th>
+            <th class="hr-sortable-th" (click)="toggleSort('employeeCount')">
+              Employees <i [class]="sortIcon('employeeCount')"></i>
+            </th>
+            <th>Status</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (dept of pagedDepartments(); track dept.departmentId) {
+            <tr>
+              <td class="text-muted fw-medium">#{{ dept.departmentId }}</td>
+              <td><span class="hr-code-chip">{{ dept.departmentCode }}</span></td>
+              <td class="fw-semibold">{{ dept.departmentName }}</td>
+              <td>{{ dept.location || '—' }}</td>
+              <td>
+                <span class="badge bg-light text-dark border">
+                  {{ getEmployeeCount(dept) }}
+                </span>
+              </td>
+              <td><app-status-badge [status]="dept.active" /></td>
+              <td class="text-end text-nowrap">
+                <div class="btn-group btn-group-sm">
+                  <button
+                    type="button"
+                    class="btn btn-outline-secondary"
+                    title="View department details"
+                    (click)="openDetailsModal(dept)"
+                  >
+                    <i class="bi bi-eye"></i>
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-outline-primary"
+                    title="Edit department"
+                    (click)="openFormModal(dept)"
+                  >
+                    <i class="bi bi-pencil"></i>
+                  </button>
+                  <button
+                    type="button"
+                    class="btn"
+                    [class.btn-outline-warning]="dept.active"
+                    [class.btn-outline-success]="!dept.active"
+                    [title]="dept.active ? 'Deactivate department' : 'Activate department'"
+                    (click)="toggleActive(dept)"
+                  >
+                    <i class="bi" [class.bi-pause-circle]="dept.active" [class.bi-play-circle]="!dept.active"></i>
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-outline-danger"
+                    title="Delete department"
+                    (click)="deleteDepartment(dept)"
+                  >
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <app-table-pagination
+      [totalItems]="filteredDepartments().length"
+      [currentPage]="currentPage()"
+      [pageSize]="pageSize()"
+      (pageChange)="currentPage.set($event)"
+      (pageSizeChange)="onPageSizeChange($event)"
+    />
+  }
+</div>

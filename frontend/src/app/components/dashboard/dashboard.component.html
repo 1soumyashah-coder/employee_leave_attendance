@@ -1,0 +1,273 @@
+<!-- Header & Pill Actions (Fernly Rise style) -->
+<div class="hr-page-header">
+  <div>
+    <h1 class="hr-page-title">Dashboard</h1>
+    <p class="hr-page-subtitle">
+      Everything your HR team tracks across leave &amp; attendance &mdash;
+      <strong>{{ currentDate | date: 'EEEE, MMMM d, y' }}</strong>
+    </p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a routerLink="/leave-management/apply" class="btn fy-primary">
+      <i class="bi bi-plus-lg"></i>Apply Leave
+    </a>
+    <a routerLink="/attendance/daily" class="btn fy-ghost">
+      <i class="bi bi-check2-square"></i>Mark Attendance
+    </a>
+    <button type="button" class="btn fy-ghost" (click)="loadData()" [disabled]="loading()" title="Refresh dashboard">
+      <i class="bi bi-arrow-clockwise"></i>Refresh
+    </button>
+  </div>
+</div>
+
+<app-error-banner [error]="error()" (retry)="loadData()" />
+
+@if (loading()) {
+  <div class="hr-card p-5">
+    <app-loading-spinner message="Fetching live HR dashboard metrics from Spring Boot API..." />
+  </div>
+} @else if (summary()) {
+  <!-- 6 Summary KPI Cards (Hero + White Bento Cards with Rotating Arrow) -->
+  <div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-xl-4 col-xxl-2">
+      <article class="hr-card hr-card-interactive fy-hero p-4 h-100 d-flex flex-column">
+        <div class="d-flex align-items-start justify-content-between gap-2">
+          <h2 class="stat-title mb-0">Total Employees</h2>
+          <a routerLink="/employees" class="stat-arrow stat-arrow-hero" aria-label="Open Employees">
+            <i class="bi bi-arrow-up-right"></i>
+          </a>
+        </div>
+        <p class="stat-num mb-2 mt-auto pt-3">{{ summary()!.totalEmployees }}</p>
+        <p class="stat-note mb-0" style="color: #b9e6cb;">
+          <span class="stat-pill">{{ summary()!.activeEmployees }} active</span>
+          Workforce directory
+        </p>
+      </article>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-4 col-xxl-2">
+      <article class="hr-card hr-card-interactive p-4 h-100 d-flex flex-column">
+        <div class="d-flex align-items-start justify-content-between gap-2">
+          <h2 class="stat-title mb-0">Active Employees</h2>
+          <a routerLink="/employees" class="stat-arrow" aria-label="Open Active Employees">
+            <i class="bi bi-arrow-up-right"></i>
+          </a>
+        </div>
+        <p class="stat-num mb-2 mt-auto pt-3">{{ summary()!.activeEmployees }}</p>
+        <p class="stat-note mb-0 text-muted">
+          <i class="bi bi-person-check text-success"></i>
+          Currently on payroll
+        </p>
+      </article>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-4 col-xxl-2">
+      <article class="hr-card hr-card-interactive p-4 h-100 d-flex flex-column">
+        <div class="d-flex align-items-start justify-content-between gap-2">
+          <h2 class="stat-title mb-0">Total Departments</h2>
+          <a routerLink="/departments" class="stat-arrow" aria-label="Open Departments">
+            <i class="bi bi-arrow-up-right"></i>
+          </a>
+        </div>
+        <p class="stat-num mb-2 mt-auto pt-3">{{ summary()!.totalDepartments }}</p>
+        <p class="stat-note mb-0 text-muted">
+          <i class="bi bi-building"></i>
+          Organizational units
+        </p>
+      </article>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-4 col-xxl-2">
+      <article class="hr-card hr-card-interactive p-4 h-100 d-flex flex-column">
+        <div class="d-flex align-items-start justify-content-between gap-2">
+          <h2 class="stat-title mb-0">Pending Leaves</h2>
+          <a
+            routerLink="/leave-management/requests"
+            [queryParams]="{ status: 'PENDING' }"
+            class="stat-arrow"
+            aria-label="Review Pending Leaves"
+          >
+            <i class="bi bi-arrow-up-right"></i>
+          </a>
+        </div>
+        <p class="stat-num mb-2 mt-auto pt-3">{{ summary()!.pendingLeaveRequests }}</p>
+        <p class="stat-note mb-0" style="color: var(--hr-warning);">
+          <i class="bi bi-hourglass-split"></i>
+          Awaiting HR review
+        </p>
+      </article>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-4 col-xxl-2">
+      <article class="hr-card hr-card-interactive p-4 h-100 d-flex flex-column">
+        <div class="d-flex align-items-start justify-content-between gap-2">
+          <h2 class="stat-title mb-0">Present Today</h2>
+          <a routerLink="/attendance/daily" class="stat-arrow" aria-label="Open Daily Attendance">
+            <i class="bi bi-arrow-up-right"></i>
+          </a>
+        </div>
+        <p class="stat-num mb-2 mt-auto pt-3">{{ summary()!.presentToday }}</p>
+        <p class="stat-note mb-0 text-success">
+          <i class="bi bi-check-circle"></i>
+          Checked in today
+        </p>
+      </article>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-4 col-xxl-2">
+      <article class="hr-card hr-card-interactive p-4 h-100 d-flex flex-column">
+        <div class="d-flex align-items-start justify-content-between gap-2">
+          <h2 class="stat-title mb-0">Absent Today</h2>
+          <a routerLink="/attendance/daily" class="stat-arrow" aria-label="Open Daily Attendance">
+            <i class="bi bi-arrow-up-right"></i>
+          </a>
+        </div>
+        <p class="stat-num mb-2 mt-auto pt-3">{{ summary()!.absentToday }}</p>
+        <p class="stat-note mb-0 text-danger">
+          <i class="bi bi-person-x"></i>
+          Marked absent today
+        </p>
+      </article>
+    </div>
+  </div>
+
+  <!-- Bento Middle Row: Attendance Gauge + Overview, Leave Overview, Quick Actions Swirl Card -->
+  <div class="row g-3 mb-4">
+    <div class="col-12 col-lg-4">
+      <app-chart-card
+        title="Attendance Overview"
+        subtitle="Present, Absent, On Leave & Half Day today"
+        type="doughnut"
+        [labels]="attendanceChartLabels"
+        [datasets]="attendanceChartDatasets()"
+        [height]="240"
+        emptyMessage="No attendance records logged for today yet."
+      >
+        <div chart-actions class="d-flex gap-1 flex-wrap justify-content-end">
+          <span class="badge rounded-pill bg-success-subtle text-success">P: {{ summary()!.presentToday }}</span>
+          <span class="badge rounded-pill bg-danger-subtle text-danger">A: {{ summary()!.absentToday }}</span>
+          <span class="badge rounded-pill bg-info-subtle text-info">L: {{ summary()!.onLeaveToday }}</span>
+          <span class="badge rounded-pill bg-warning-subtle text-warning">HD: {{ summary()!.halfDayToday }}</span>
+        </div>
+      </app-chart-card>
+    </div>
+
+    <div class="col-12 col-lg-4">
+      <app-chart-card
+        title="Leave Request Overview"
+        subtitle="Applications grouped by status"
+        type="bar"
+        [labels]="leaveChartLabels"
+        [datasets]="leaveChartDatasets()"
+        [height]="240"
+        emptyMessage="No leave requests submitted yet."
+      />
+    </div>
+
+    <!-- Fernly Swirl Quick Actions & Attendance Pulse Card -->
+    <div class="col-12 col-lg-4">
+      <section class="fy-swirl p-4 h-100 d-flex flex-column justify-content-between shadow-sm">
+        <div>
+          <div class="d-flex align-items-center justify-content-between mb-3">
+            <h2 class="h5 fw-medium mb-0 text-white">Quick Actions</h2>
+            <span class="badge rounded-pill bg-white bg-opacity-10 text-white">
+              {{ attendanceRate() }}% present today
+            </span>
+          </div>
+          <p class="small mb-3" style="color: rgba(238, 246, 241, 0.78);">
+            Jump directly into daily HR workflows without leaving the dashboard.
+          </p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+          <a routerLink="/employees" [queryParams]="{ action: 'new' }" class="swirl-action-pill">
+            <i class="bi bi-person-plus"></i> Add Employee
+          </a>
+          <a routerLink="/departments" [queryParams]="{ action: 'new' }" class="swirl-action-pill">
+            <i class="bi bi-building-add"></i> Add Department
+          </a>
+          <a routerLink="/leave-management/apply" class="swirl-action-pill">
+            <i class="bi bi-calendar-plus"></i> Apply Leave
+          </a>
+          <a routerLink="/attendance/daily" class="swirl-action-pill">
+            <i class="bi bi-check2-square"></i> Mark Attendance
+          </a>
+          <a routerLink="/leave-management/requests" class="swirl-action-pill swirl-action-highlight">
+            <i class="bi bi-clipboard-check"></i> Review Leave Requests
+          </a>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Bento Bottom Row: Recent Leave Requests (Fernly Collaboration style) + Department Overview -->
+  <div class="row g-3">
+    <div class="col-12 col-xl-7">
+      <div class="hr-card p-4 h-100 d-flex flex-column">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+          <div>
+            <h2 class="h5 fw-medium mb-0">Recent Leave Requests</h2>
+            <p class="text-muted small mb-0">Latest applications from across departments</p>
+          </div>
+          <a routerLink="/leave-management/requests" class="fy-chip text-decoration-none">
+            View all <i class="bi bi-arrow-right"></i>
+          </a>
+        </div>
+
+        @if (summary()!.recentLeaveRequests.length === 0) {
+          <app-empty-state
+            icon="bi-calendar2-x"
+            title="No Leave Requests Yet"
+            description="Submitted employee leave applications will appear here."
+            actionLabel="Apply Leave"
+            actionIcon="bi-plus-lg"
+            (action)="navigateToApply()"
+          />
+        } @else {
+          <div class="d-flex flex-column gap-2 flex-grow-1">
+            @for (req of summary()!.recentLeaveRequests; track req.leaveRequestId; let idx = $index) {
+              <div class="recent-row d-flex flex-wrap align-items-center gap-3 p-2 rounded-4">
+                <span class="fy-avatar" [style.background]="avatarTint(idx)" style="width: 42px; height: 42px; font-size: 0.82rem;">
+                  {{ initials(req.employeeName || 'HR') }}
+                </span>
+
+                <div class="min-w-0 flex-grow-1">
+                  <div class="fw-semibold text-truncate">{{ req.employeeName }}</div>
+                  <div class="small text-muted text-truncate">
+                    {{ req.departmentName || 'General' }} &middot;
+                    <strong>{{ req.leaveTypeName }}</strong> &middot;
+                    {{ req.fromDate | hrDate }} – {{ req.toDate | hrDate }}
+                    ({{ req.totalDays }}d)
+                  </div>
+                </div>
+
+                <div class="d-flex align-items-center gap-2 ms-auto">
+                  <app-status-badge [status]="req.status" />
+                  <a
+                    [routerLink]="['/leave-management/details', req.leaveRequestId]"
+                    class="fy-chip text-decoration-none py-1 px-3"
+                    title="View leave request details"
+                  >
+                    View
+                  </a>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="col-12 col-xl-5">
+      <app-chart-card
+        title="Department Overview"
+        subtitle="Employee headcount by department"
+        type="bar"
+        [labels]="deptChartLabels()"
+        [datasets]="deptChartDatasets()"
+        [height]="290"
+        emptyMessage="No departments found."
+      />
+    </div>
+  </div>
+}

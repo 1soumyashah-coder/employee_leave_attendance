@@ -1,0 +1,258 @@
+<div class="hr-page-header">
+  <div>
+    <h1 class="hr-page-title">Employee Directory</h1>
+    <p class="hr-page-subtitle">Manage employee profiles, department assignments, and employment status</p>
+  </div>
+  <div class="d-flex flex-wrap align-items-center gap-2">
+    <div class="fy-seg" role="group" aria-label="View mode">
+      <button
+        type="button"
+        class="fy-seg-btn"
+        [class.active]="viewMode() === 'table'"
+        (click)="viewMode.set('table')"
+      >
+        <i class="bi bi-table me-1"></i>Table View
+      </button>
+      <button
+        type="button"
+        class="fy-seg-btn"
+        [class.active]="viewMode() === 'department'"
+        (click)="viewMode.set('department')"
+      >
+        <i class="bi bi-diagram-3 me-1"></i>Department-wise
+      </button>
+    </div>
+
+    <button type="button" class="btn btn-hr-primary" (click)="openFormModal()">
+      <i class="bi bi-person-plus"></i>Add Employee
+    </button>
+  </div>
+</div>
+
+<app-error-banner [error]="error()" (retry)="loadData()" />
+
+<!-- Search & Filters -->
+<div class="hr-card p-3 mb-4">
+  <div class="row g-3 align-items-center">
+    <div class="col-12 col-md-4">
+      <div class="input-group">
+        <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+        <input
+          type="search"
+          class="form-control border-start-0"
+          placeholder="Search code, name, or email..."
+          [ngModel]="searchTerm()"
+          (ngModelChange)="onSearchChange($event)"
+        />
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <select
+        class="form-select"
+        [ngModel]="departmentFilter()"
+        (ngModelChange)="onDepartmentFilterChange($event)"
+        aria-label="Filter by department"
+      >
+        <option value="">All Departments</option>
+        @for (dept of departments(); track dept.departmentId) {
+          <option [value]="dept.departmentId">{{ dept.departmentName }}</option>
+        }
+      </select>
+    </div>
+    <div class="col-6 col-md-2">
+      <select
+        class="form-select"
+        [ngModel]="statusFilter()"
+        (ngModelChange)="onStatusFilterChange($event)"
+        aria-label="Filter by status"
+      >
+        <option value="">All Statuses</option>
+        <option value="ACTIVE">Active</option>
+        <option value="INACTIVE">Inactive</option>
+      </select>
+    </div>
+    <div class="col-12 col-md-3 text-md-end">
+      <span class="small text-muted">
+        Showing <strong>{{ filteredEmployees().length }}</strong> of
+        <strong>{{ employees().length }}</strong> employees
+      </span>
+    </div>
+  </div>
+</div>
+
+@if (loading()) {
+  <div class="hr-card p-4">
+    <app-loading-spinner message="Loading employee records..." />
+  </div>
+} @else if (filteredEmployees().length === 0) {
+  <div class="hr-card">
+    <app-empty-state
+      icon="bi-person-badge"
+      title="No Employees Found"
+      description="No employee records match your current search or filter criteria."
+      actionLabel="Add Employee"
+      actionIcon="bi-person-plus"
+      (action)="openFormModal()"
+    />
+  </div>
+} @else if (viewMode() === 'table') {
+  <!-- Standard Table View -->
+  <div class="hr-card overflow-hidden">
+    <div class="table-responsive">
+      <table class="table hr-table align-middle">
+        <thead>
+          <tr>
+            <th class="hr-sortable-th" (click)="toggleSort('employeeId')">
+              ID <i [class]="sortIcon('employeeId')"></i>
+            </th>
+            <th class="hr-sortable-th" (click)="toggleSort('employeeCode')">
+              Code <i [class]="sortIcon('employeeCode')"></i>
+            </th>
+            <th class="hr-sortable-th" (click)="toggleSort('fullName')">
+              Full Name <i [class]="sortIcon('fullName')"></i>
+            </th>
+            <th>Email &amp; Phone</th>
+            <th>Designation</th>
+            <th class="hr-sortable-th" (click)="toggleSort('departmentName')">
+              Department <i [class]="sortIcon('departmentName')"></i>
+            </th>
+            <th class="hr-sortable-th" (click)="toggleSort('joiningDate')">
+              Joining Date <i [class]="sortIcon('joiningDate')"></i>
+            </th>
+            <th>Status</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (emp of pagedEmployees(); track emp.employeeId) {
+            <tr>
+              <td class="text-muted fw-medium">#{{ emp.employeeId }}</td>
+              <td><span class="hr-code-chip">{{ emp.employeeCode }}</span></td>
+              <td>
+                <a [routerLink]="['/employees', emp.employeeId]" class="fw-semibold text-decoration-none text-dark">
+                  {{ emp.firstName }} {{ emp.lastName }}
+                </a>
+              </td>
+              <td>
+                <div class="small">{{ emp.email }}</div>
+                <div class="small text-muted">{{ emp.phone }}</div>
+              </td>
+              <td>{{ emp.designation }}</td>
+              <td>{{ emp.departmentName || '—' }}</td>
+              <td>{{ emp.joiningDate | hrDate }}</td>
+              <td><app-status-badge [status]="emp.status" /></td>
+              <td class="text-end text-nowrap">
+                <div class="btn-group btn-group-sm">
+                  <a
+                    [routerLink]="['/employees', emp.employeeId]"
+                    class="btn btn-outline-secondary"
+                    title="View employee details"
+                  >
+                    <i class="bi bi-eye"></i>
+                  </a>
+                  <button
+                    type="button"
+                    class="btn btn-outline-primary"
+                    title="Edit employee"
+                    (click)="openFormModal(emp)"
+                  >
+                    <i class="bi bi-pencil"></i>
+                  </button>
+                  <button
+                    type="button"
+                    class="btn"
+                    [class.btn-outline-warning]="emp.status === 'ACTIVE'"
+                    [class.btn-outline-success]="emp.status !== 'ACTIVE'"
+                    [title]="emp.status === 'ACTIVE' ? 'Deactivate employee' : 'Activate employee'"
+                    (click)="toggleStatus(emp)"
+                  >
+                    <i
+                      class="bi"
+                      [class.bi-person-dash]="emp.status === 'ACTIVE'"
+                      [class.bi-person-check]="emp.status !== 'ACTIVE'"
+                    ></i>
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-outline-danger"
+                    title="Delete employee"
+                    (click)="deleteEmployee(emp)"
+                  >
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <app-table-pagination
+      [totalItems]="filteredEmployees().length"
+      [currentPage]="currentPage()"
+      [pageSize]="pageSize()"
+      (pageChange)="currentPage.set($event)"
+      (pageSizeChange)="onPageSizeChange($event)"
+    />
+  </div>
+} @else {
+  <!-- Department-wise Grouped View -->
+  <div class="d-flex flex-column gap-3">
+    @for (group of employeesByDepartment(); track group.departmentName) {
+      <div class="hr-card overflow-hidden">
+        <div class="px-3 px-md-4 py-3 bg-light border-bottom d-flex justify-content-between align-items-center">
+          <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-building text-primary"></i>
+            <h6 class="mb-0 fw-bold">{{ group.departmentName }}</h6>
+            @if (group.departmentCode) {
+              <span class="hr-code-chip">{{ group.departmentCode }}</span>
+            }
+          </div>
+          <span class="badge bg-primary-subtle text-primary">{{ group.employees.length }} employee(s)</span>
+        </div>
+        <div class="table-responsive">
+          <table class="table hr-table align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Full Name</th>
+                <th>Designation</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Joining Date</th>
+                <th>Status</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (emp of group.employees; track emp.employeeId) {
+                <tr>
+                  <td><span class="hr-code-chip">{{ emp.employeeCode }}</span></td>
+                  <td>
+                    <a [routerLink]="['/employees', emp.employeeId]" class="fw-semibold text-decoration-none text-dark">
+                      {{ emp.firstName }} {{ emp.lastName }}
+                    </a>
+                  </td>
+                  <td>{{ emp.designation }}</td>
+                  <td class="small">{{ emp.email }}</td>
+                  <td class="small">{{ emp.phone }}</td>
+                  <td>{{ emp.joiningDate | hrDate }}</td>
+                  <td><app-status-badge [status]="emp.status" /></td>
+                  <td class="text-end text-nowrap">
+                    <a [routerLink]="['/employees', emp.employeeId]" class="btn btn-sm btn-outline-secondary me-1">
+                      <i class="bi bi-eye"></i>
+                    </a>
+                    <button type="button" class="btn btn-sm btn-outline-primary" (click)="openFormModal(emp)">
+                      <i class="bi bi-pencil"></i>
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+  </div>
+}

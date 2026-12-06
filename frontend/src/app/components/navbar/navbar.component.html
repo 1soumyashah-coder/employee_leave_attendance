@@ -1,0 +1,151 @@
+<header class="fy-navbar d-flex align-items-center justify-content-between gap-2 gap-md-3 px-3 px-md-4 py-2">
+  <!-- Left: Menu toggle + Search Pill -->
+  <div class="d-flex align-items-center gap-2 gap-md-3 flex-grow-1 min-w-0">
+    <button
+      type="button"
+      class="fy-circle-btn d-lg-none"
+      (click)="openMobileMenu.emit()"
+      aria-label="Open navigation menu"
+    >
+      <i class="bi bi-list fs-5"></i>
+    </button>
+
+    <button
+      type="button"
+      class="fy-circle-btn d-none d-lg-inline-flex"
+      (click)="toggleSidebar.emit()"
+      aria-label="Toggle sidebar"
+      title="Collapse / expand sidebar"
+    >
+      <i class="bi bi-layout-sidebar"></i>
+    </button>
+
+    <!-- Fernly Pill Search -->
+    <form class="position-relative flex-grow-1" style="max-width: 360px;" (ngSubmit)="submitQuickSearch()">
+      <i class="bi bi-search position-absolute top-50 translate-middle-y" style="left: 16px; color: var(--hr-text);"></i>
+      <input
+        type="search"
+        class="fy-search-pill form-control"
+        placeholder="Search employee or directory..."
+        [(ngModel)]="quickSearch"
+        name="quickSearch"
+        aria-label="Search employees"
+      />
+    </form>
+
+    <!-- Breadcrumb pill on larger screens -->
+    <nav aria-label="breadcrumb" class="d-none d-xl-block ms-1">
+      <ol class="breadcrumb mb-0 small">
+        @for (crumb of breadcrumbs(); track crumb.label; let isLast = $last) {
+          <li class="breadcrumb-item" [class.active]="isLast" [attr.aria-current]="isLast ? 'page' : null">
+            @if (!isLast && crumb.route) {
+              <a [routerLink]="crumb.route" class="text-decoration-none text-muted">{{ crumb.label }}</a>
+            } @else {
+              <span class="fw-medium">{{ crumb.label }}</span>
+            }
+          </li>
+        }
+      </ol>
+    </nav>
+  </div>
+
+  <!-- Right: Date, Light/Dark Theme Toggle, Notification Tray, HR Admin Avatar -->
+  <div class="d-flex align-items-center gap-2">
+    <div class="d-none d-xxl-flex align-items-center gap-2 px-3 py-2 rounded-pill small" style="background: var(--hr-surface); color: var(--hr-text-muted);">
+      <i class="bi bi-calendar3" style="color: var(--fy-700);"></i>
+      <span>{{ today | date: 'EEE, MMM d, y' }}</span>
+    </div>
+
+    <!-- Light / Dark Theme Toggle (Fernly style) -->
+    <button
+      type="button"
+      class="fy-circle-btn"
+      (click)="uiPrefs.toggleTheme()"
+      [attr.aria-label]="uiPrefs.preferences().theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'"
+      title="Toggle light / dark theme"
+    >
+      <i class="bi" [class.bi-sun]="uiPrefs.preferences().theme === 'dark'" [class.bi-moon]="uiPrefs.preferences().theme !== 'dark'"></i>
+    </button>
+
+    <!-- Pending Leave Notifications -->
+    <div class="position-relative">
+      <button
+        type="button"
+        class="fy-circle-btn position-relative"
+        (click)="toggleNotifications()"
+        aria-label="Pending leave request notifications"
+        title="Pending leave requests"
+      >
+        <i class="bi bi-bell"></i>
+        @if (pendingRequests().length > 0) {
+          <span class="fy-notif-dot" aria-hidden="true"></span>
+        }
+      </button>
+
+      @if (notificationsOpen()) {
+        <div class="notif-dropdown hr-card p-3 shadow-lg">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <span class="fw-semibold">Notifications</span>
+            <span class="badge rounded-pill bg-warning text-dark">{{ pendingRequests().length }} pending</span>
+          </div>
+          <div class="notif-list d-flex flex-column gap-1">
+            @if (pendingRequests().length === 0) {
+              <div class="p-3 text-center small text-muted">
+                No pending leave requests right now.
+              </div>
+            } @else {
+              @for (req of pendingRequests().slice(0, 5); track req.leaveRequestId) {
+                <a
+                  [routerLink]="['/leave-management/details', req.leaveRequestId]"
+                  class="d-flex align-items-start gap-2 p-2 rounded-3 text-decoration-none notif-item"
+                  (click)="notificationsOpen.set(false)"
+                >
+                  <span class="fy-avatar" style="width: 34px; height: 34px; font-size: 0.72rem; background: #cfd6f7;">
+                    {{ initials(req.employeeName || 'HR') }}
+                  </span>
+                  <div class="min-w-0 flex-grow-1">
+                    <div class="d-flex justify-content-between align-items-center">
+                      <span class="fw-semibold small text-truncate" style="color: var(--hr-text);">
+                        {{ req.employeeName || ('Employee #' + req.employeeId) }}
+                      </span>
+                      <span class="badge rounded-pill bg-primary-subtle text-primary small">{{ req.totalDays }}d</span>
+                    </div>
+                    <div class="small text-muted text-truncate">
+                      {{ req.leaveTypeName || 'Leave' }} &middot; {{ req.fromDate }}
+                    </div>
+                  </div>
+                </a>
+              }
+            }
+          </div>
+          <div class="pt-2 mt-2 border-top text-center">
+            <a
+              routerLink="/leave-management/requests"
+              [queryParams]="{ status: 'PENDING' }"
+              class="small fw-semibold text-decoration-none"
+              style="color: var(--fy-700);"
+              (click)="notificationsOpen.set(false)"
+            >
+              Open Leave Review Queue
+            </a>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- HR Administrator Avatar Pill -->
+    <a
+      routerLink="/settings"
+      class="d-flex align-items-center gap-2 text-decoration-none ps-1"
+      title="HR Administrator (Settings)"
+    >
+      <span class="fy-avatar" style="width: 44px; height: 44px; font-size: 0.85rem; background: #f4c9b4;">
+        HR
+      </span>
+      <span class="d-none d-sm-grid lh-sm">
+        <span class="fw-medium small" style="color: var(--hr-text);">HR Administrator</span>
+        <span class="text-muted" style="font-size: 0.74rem;">hr.admin&#64;peoplepulse.app</span>
+      </span>
+    </a>
+  </div>
+</header>

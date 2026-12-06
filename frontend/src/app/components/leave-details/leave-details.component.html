@@ -1,0 +1,112 @@
+<div class="hr-page-header">
+  <div class="d-flex align-items-center gap-3">
+    <a routerLink="/leave-management/requests" class="btn btn-light border">
+      <i class="bi bi-arrow-left"></i>
+    </a>
+    <div>
+      <h1 class="hr-page-title">
+        Leave Request {{ request() ? '#' + request()!.leaveRequestId : 'Details' }}
+      </h1>
+      <p class="hr-page-subtitle">Complete application breakdown, review status, and remarks</p>
+    </div>
+  </div>
+
+  @if (request()) {
+    <div class="d-flex flex-wrap gap-2">
+      @if (request()!.status === 'PENDING') {
+        <button type="button" class="btn btn-success" (click)="updateStatus('APPROVED')">
+          <i class="bi bi-check-lg me-1"></i>Approve
+        </button>
+        <button type="button" class="btn btn-danger" (click)="updateStatus('REJECTED')">
+          <i class="bi bi-x-lg me-1"></i>Reject
+        </button>
+      }
+      @if (request()!.status === 'PENDING' || request()!.status === 'APPROVED') {
+        <button type="button" class="btn btn-outline-secondary" (click)="updateStatus('CANCELLED')">
+          <i class="bi bi-slash-circle me-1"></i>Cancel Request
+        </button>
+      }
+    </div>
+  }
+</div>
+
+<app-error-banner [error]="error()" (retry)="loadDetails()" />
+
+@if (loading()) {
+  <div class="hr-card p-4">
+    <app-loading-spinner message="Loading leave request details..." />
+  </div>
+} @else if (request()) {
+  <div class="row g-4">
+    <div class="col-12 col-lg-8">
+      <div class="hr-card p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center pb-3 mb-3 border-bottom">
+          <div>
+            <span class="small text-muted text-uppercase fw-semibold">Leave Category</span>
+            <h4 class="fw-bold mb-0">{{ request()!.leaveTypeName }}</h4>
+          </div>
+          <app-status-badge [status]="request()!.status" />
+        </div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-6 col-sm-4">
+            <div class="small text-muted">From Date</div>
+            <div class="fw-semibold">{{ request()!.fromDate | hrDate }}</div>
+          </div>
+          <div class="col-6 col-sm-4">
+            <div class="small text-muted">To Date</div>
+            <div class="fw-semibold">{{ request()!.toDate | hrDate }}</div>
+          </div>
+          <div class="col-12 col-sm-4">
+            <div class="small text-muted">Total Requested Days</div>
+            <div class="fw-bold text-primary fs-5">{{ request()!.totalDays }} day(s)</div>
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <div class="small text-muted fw-semibold mb-1">Employee Reason</div>
+          <div class="p-3 rounded-3 bg-light border">
+            {{ request()!.reason }}
+          </div>
+        </div>
+
+        <div>
+          <div class="small text-muted fw-semibold mb-1">HR Review Remarks</div>
+          <div class="p-3 rounded-3 bg-light border text-secondary">
+            {{ request()!.reviewRemarks || 'No review remarks recorded.' }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-lg-4">
+      <div class="hr-card p-4 mb-3">
+        <h6 class="fw-bold text-uppercase small text-muted mb-3">Applicant Details</h6>
+        <div class="fw-bold fs-5 mb-1">{{ request()!.employeeName }}</div>
+        @if (request()!.employeeCode) {
+          <div class="mb-2"><span class="hr-code-chip">{{ request()!.employeeCode }}</span></div>
+        }
+        <div class="small text-muted mb-3">
+          Department: <strong>{{ request()!.departmentName || '—' }}</strong>
+        </div>
+        <a [routerLink]="['/employees', request()!.employeeId]" class="btn btn-sm btn-outline-primary w-100">
+          <i class="bi bi-person-badge me-1"></i>View Employee Profile
+        </a>
+      </div>
+
+      @if (leaveType()) {
+        <div class="hr-card p-4">
+          <h6 class="fw-bold text-uppercase small text-muted mb-3">Leave Type Policy</h6>
+          <div class="d-flex justify-content-between mb-1">
+            <span class="fw-semibold">{{ leaveType()!.leaveName }}</span>
+            <span class="hr-code-chip">{{ leaveType()!.leaveCode }}</span>
+          </div>
+          <div class="small text-primary fw-semibold mb-2">
+            Annual Quota: {{ leaveType()!.annualQuota }} days/year
+          </div>
+          <p class="small text-muted mb-0">{{ leaveType()!.description || 'No description provided.' }}</p>
+        </div>
+      }
+    </div>
+  </div>
+}

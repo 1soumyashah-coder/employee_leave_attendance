@@ -1,0 +1,64 @@
+<div
+  class="fy-root"
+  [class.fy-dark]="uiPrefs.preferences().theme === 'dark'"
+  [style.--fy-a]="uiPrefs.preferences().accentColor"
+>
+  <div class="fy-shell mx-auto d-flex gap-3 p-2 p-sm-3">
+    <app-sidebar
+      [collapsed]="sidebarCollapsed()"
+      [mobileOpen]="mobileMenuOpen()"
+      [pendingCount]="leaveRequestService.pendingRequests().length"
+      (toggleCollapse)="toggleSidebar()"
+      (closeMobile)="mobileMenuOpen.set(false)"
+    />
+
+    <div class="d-flex flex-column flex-grow-1 min-w-0 gap-3 fy-content-col">
+      <app-navbar
+        [pageTitle]="pageTitle()"
+        [breadcrumbs]="breadcrumbs()"
+        [pendingRequests]="leaveRequestService.pendingRequests()"
+        (toggleSidebar)="toggleSidebar()"
+        (openMobileMenu)="mobileMenuOpen.set(true)"
+      />
+
+      <main class="fy-main-viewport fy-scroll flex-grow-1 p-3 p-md-4">
+        <div class="container-fluid px-0">
+          <router-outlet />
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Mobile Floating Bottom Pill Tab Bar (Fernly style) -->
+  <nav aria-label="Mobile quick navigation" class="fy-mobile-tabs d-lg-none">
+    <ul class="fy-tab-pill list-unstyled mb-0">
+      <li>
+        <a routerLink="/dashboard" routerLinkActive="active" class="fy-tab-item">
+          <i class="bi bi-grid-1x2"></i>
+          <span>Dashboard</span>
+        </a>
+      </li>
+      <li>
+        <a routerLink="/employees" routerLinkActive="active" class="fy-tab-item">
+          <i class="bi bi-people"></i>
+          <span>Employees</span>
+        </a>
+      </li>
+      <li>
+        <a routerLink="/leave-management/requests" routerLinkActive="active" class="fy-tab-item position-relative">
+          <i class="bi bi-calendar2-check"></i>
+          <span>Leaves</span>
+          @if (leaveRequestService.pendingRequests().length > 0) {
+            <span class="fy-mobile-badge">{{ leaveRequestService.pendingRequests().length }}</span>
+          }
+        </a>
+      </li>
+      <li>
+        <button type="button" class="fy-tab-item border-0 bg-transparent w-100" (click)="mobileMenuOpen.set(true)">
+          <i class="bi bi-three-dots"></i>
+          <span>More</span>
+        </button>
+      </li>
+    </ul>
+  </nav>
+</div>

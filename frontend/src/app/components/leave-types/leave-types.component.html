@@ -1,0 +1,176 @@
+<div class="hr-page-header">
+  <div>
+    <h1 class="hr-page-title">Leave Type Configuration</h1>
+    <p class="hr-page-subtitle">Define leave categories, annual quotas, and availability for leave applications</p>
+  </div>
+  <button type="button" class="btn btn-hr-primary" (click)="openFormModal()">
+    <i class="bi bi-plus-lg"></i>Add Leave Type
+  </button>
+</div>
+
+<app-error-banner [error]="error()" (retry)="loadLeaveTypes()" />
+
+<!-- Search & Filter -->
+<div class="hr-card p-3 mb-4">
+  <div class="row g-3 align-items-center">
+    <div class="col-12 col-md-5">
+      <div class="input-group">
+        <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+        <input
+          type="search"
+          class="form-control border-start-0"
+          placeholder="Search leave code or name..."
+          [ngModel]="searchTerm()"
+          (ngModelChange)="onSearchChange($event)"
+        />
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <select
+        class="form-select"
+        [ngModel]="statusFilter()"
+        (ngModelChange)="onStatusFilterChange($event)"
+        aria-label="Filter by status"
+      >
+        <option value="ALL">All Statuses</option>
+        <option value="ACTIVE">Active Only</option>
+        <option value="INACTIVE">Inactive Only</option>
+      </select>
+    </div>
+    <div class="col-6 col-md-4 text-md-end">
+      <span class="small text-muted">
+        Showing <strong>{{ filteredLeaveTypes().length }}</strong> of
+        <strong>{{ leaveTypes().length }}</strong> leave types
+      </span>
+    </div>
+  </div>
+</div>
+
+<!-- Detail Preview Modal Card -->
+@if (selectedDetail()) {
+  <div class="hr-card p-4 mb-4 border-primary border-opacity-25">
+    <div class="d-flex justify-content-between align-items-start mb-2">
+      <div>
+        <span class="hr-code-chip me-2">{{ selectedDetail()!.leaveCode }}</span>
+        <strong class="fs-5">{{ selectedDetail()!.leaveName }}</strong>
+      </div>
+      <button type="button" class="btn-close" aria-label="Close details" (click)="selectedDetail.set(null)"></button>
+    </div>
+    <div class="row g-3 small mt-1">
+      <div class="col-sm-3">
+        <span class="text-muted">ID:</span> <strong>#{{ selectedDetail()!.leaveTypeId }}</strong>
+      </div>
+      <div class="col-sm-3">
+        <span class="text-muted">Annual Quota:</span> <strong>{{ selectedDetail()!.annualQuota }} days/year</strong>
+      </div>
+      <div class="col-sm-3">
+        <span class="text-muted">Status:</span> <app-status-badge [status]="selectedDetail()!.active" />
+      </div>
+      <div class="col-12">
+        <span class="text-muted">Description:</span> {{ selectedDetail()!.description || 'No description provided.' }}
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Leave Types Table -->
+<div class="hr-card overflow-hidden">
+  @if (loading()) {
+    <app-loading-spinner message="Loading leave types..." />
+  } @else if (filteredLeaveTypes().length === 0) {
+    <app-empty-state
+      icon="bi-tags"
+      title="No Leave Types Found"
+      description="Create leave types such as Casual Leave, Sick Leave, or Annual Leave."
+      actionLabel="Add Leave Type"
+      actionIcon="bi-plus-lg"
+      (action)="openFormModal()"
+    />
+  } @else {
+    <div class="table-responsive">
+      <table class="table hr-table align-middle">
+        <thead>
+          <tr>
+            <th class="hr-sortable-th" (click)="toggleSort('leaveTypeId')">
+              ID <i [class]="sortIcon('leaveTypeId')"></i>
+            </th>
+            <th class="hr-sortable-th" (click)="toggleSort('leaveCode')">
+              Code <i [class]="sortIcon('leaveCode')"></i>
+            </th>
+            <th class="hr-sortable-th" (click)="toggleSort('leaveName')">
+              Leave Name <i [class]="sortIcon('leaveName')"></i>
+            </th>
+            <th class="hr-sortable-th" (click)="toggleSort('annualQuota')">
+              Annual Quota <i [class]="sortIcon('annualQuota')"></i>
+            </th>
+            <th>Description</th>
+            <th>Status</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (lt of pagedLeaveTypes(); track lt.leaveTypeId) {
+            <tr>
+              <td class="text-muted fw-medium">#{{ lt.leaveTypeId }}</td>
+              <td><span class="hr-code-chip">{{ lt.leaveCode }}</span></td>
+              <td class="fw-semibold">{{ lt.leaveName }}</td>
+              <td>
+                <span class="badge bg-primary-subtle text-primary">{{ lt.annualQuota }} days</span>
+              </td>
+              <td class="small text-muted" style="max-width: 280px;">
+                {{ lt.description || '—' }}
+              </td>
+              <td><app-status-badge [status]="lt.active" /></td>
+              <td class="text-end text-nowrap">
+                <div class="btn-group btn-group-sm">
+                  <button
+                    type="button"
+                    class="btn btn-outline-secondary"
+                    title="View details"
+                    (click)="selectedDetail.set(lt)"
+                  >
+                    <i class="bi bi-eye"></i>
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-outline-primary"
+                    title="Edit leave type"
+                    (click)="openFormModal(lt)"
+                  >
+                    <i class="bi bi-pencil"></i>
+                  </button>
+                  <button
+                    type="button"
+                    class="btn"
+                    [class.btn-outline-warning]="lt.active"
+                    [class.btn-outline-success]="!lt.active"
+                    [title]="lt.active ? 'Deactivate leave type' : 'Activate leave type'"
+                    (click)="toggleActive(lt)"
+                  >
+                    <i class="bi" [class.bi-pause-circle]="lt.active" [class.bi-play-circle]="!lt.active"></i>
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-outline-danger"
+                    title="Delete leave type"
+                    (click)="deleteLeaveType(lt)"
+                  >
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <app-table-pagination
+      [totalItems]="filteredLeaveTypes().length"
+      [currentPage]="currentPage()"
+      [pageSize]="pageSize()"
+      (pageChange)="currentPage.set($event)"
+      (pageSizeChange)="onPageSizeChange($event)"
+    />
+  }
+</div>

@@ -1,0 +1,22 @@
+<div class="hr-card p-3 p-md-4 h-100 d-flex flex-column">
+  <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
+    <div>
+      <h6 class="fw-semibold mb-1">{{ title() }}</h6>
+      @if (subtitle()) {
+        <p class="text-muted small mb-0">{{ subtitle() }}</p>
+      }
+    </div>
+    <ng-content select="[chart-actions]" />
+  </div>
+
+  @if (hasData()) {
+    <div class="chart-container flex-grow-1 position-relative" [style.min-height.px]="height()">
+      <canvas #chartCanvas></canvas>
+    </div>
+  } @else {
+    <div class="flex-grow-1 d-flex flex-column align-items-center justify-content-center text-muted py-4">
+      <i class="bi bi-bar-chart fs-2 mb-2 opacity-50"></i>
+      <span class="small">{{ emptyMessage() }}</span>
+    </div>
+  }
+</div>

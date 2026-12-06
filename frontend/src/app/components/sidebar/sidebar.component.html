@@ -1,0 +1,311 @@
+@if (mobileOpen()) {
+  <div class="sidebar-backdrop d-lg-none" (click)="closeMobile.emit()"></div>
+}
+
+<aside
+  class="fy-sidebar fy-scroll d-flex flex-column"
+  [class.collapsed]="collapsed()"
+  [class.mobile-open]="mobileOpen()"
+  aria-label="Primary Navigation"
+>
+  <!-- Brand Header -->
+  <div class="sidebar-brand d-flex align-items-center justify-content-between px-4 pt-4 pb-2">
+    <a
+      routerLink="/dashboard"
+      class="d-flex align-items-center gap-3 text-decoration-none overflow-hidden"
+      (click)="onNavClick()"
+    >
+      <span class="brand-mark flex-shrink-0">
+        <svg viewBox="0 0 32 32" class="w-100 h-100" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3.5" y="3.5" width="25" height="25" rx="8.5" />
+          <path d="M16 23.5v-9" />
+          <path d="M16 16c0-4.2 2.9-6.9 7-6.9 0 4.2-2.9 6.9-7 6.9Z" />
+          <path d="M16 19c0-3.3-2.3-5.4-5.6-5.4 0 3.3 2.3 5.4 5.6 5.4Z" />
+        </svg>
+      </span>
+      @if (!collapsed()) {
+        <span class="brand-name text-truncate">PeoplePulse</span>
+      }
+    </a>
+
+    <button
+      type="button"
+      class="btn btn-sm btn-link text-muted d-lg-none p-1"
+      (click)="closeMobile.emit()"
+      aria-label="Close navigation menu"
+    >
+      <i class="bi bi-x-lg fs-5"></i>
+    </button>
+  </div>
+
+  <!-- Navigation Groups -->
+  <div class="flex-grow-1 overflow-y-auto py-3">
+    @if (!collapsed()) {
+      <p class="nav-group-label px-4 mb-2">Menu</p>
+    }
+    <ul class="nav flex-column gap-1">
+      <li class="nav-item">
+        <a
+          routerLink="/dashboard"
+          routerLinkActive="active"
+          class="nav-link fy-nav-link"
+          [title]="collapsed() ? 'Dashboard' : ''"
+          (click)="onNavClick()"
+        >
+          <i class="bi bi-grid-1x2"></i>
+          @if (!collapsed()) {
+            <span>Dashboard</span>
+          }
+        </a>
+      </li>
+
+      <li class="nav-item">
+        <a
+          routerLink="/departments"
+          routerLinkActive="active"
+          class="nav-link fy-nav-link"
+          [title]="collapsed() ? 'Departments' : ''"
+          (click)="onNavClick()"
+        >
+          <i class="bi bi-building"></i>
+          @if (!collapsed()) {
+            <span>Departments</span>
+          }
+        </a>
+      </li>
+
+      <li class="nav-item">
+        <a
+          routerLink="/employees"
+          routerLinkActive="active"
+          class="nav-link fy-nav-link"
+          [title]="collapsed() ? 'Employees' : ''"
+          (click)="onNavClick()"
+        >
+          <i class="bi bi-people"></i>
+          @if (!collapsed()) {
+            <span>Employees</span>
+          }
+        </a>
+      </li>
+
+      <li class="nav-item">
+        <a
+          routerLink="/leave-types"
+          routerLinkActive="active"
+          class="nav-link fy-nav-link"
+          [title]="collapsed() ? 'Leave Types' : ''"
+          (click)="onNavClick()"
+        >
+          <i class="bi bi-tags"></i>
+          @if (!collapsed()) {
+            <span>Leave Types</span>
+          }
+        </a>
+      </li>
+
+      <!-- Leave Management -->
+      <li class="nav-item">
+        <button
+          type="button"
+          class="nav-link fy-nav-link w-100 justify-content-between border-0 bg-transparent text-start"
+          (click)="toggleGroup('leave')"
+          [title]="collapsed() ? 'Leave Management' : ''"
+        >
+          <span class="d-flex align-items-center gap-3">
+            <i class="bi bi-calendar2-check"></i>
+            @if (!collapsed()) {
+              <span>Leave Mgmt</span>
+            }
+          </span>
+          @if (!collapsed()) {
+            <i
+              class="bi small text-muted"
+              [class.bi-chevron-down]="leaveOpen()"
+              [class.bi-chevron-right]="!leaveOpen()"
+            ></i>
+          }
+        </button>
+
+        @if (leaveOpen() || collapsed()) {
+          <ul class="nav flex-column gap-1" [class.fy-submenu]="!collapsed()">
+            <li>
+              <a
+                routerLink="/leave-management/apply"
+                routerLinkActive="active"
+                class="nav-link fy-sublink"
+                [title]="collapsed() ? 'Apply Leave' : ''"
+                (click)="onNavClick()"
+              >
+                <i class="bi bi-plus-circle"></i>
+                @if (!collapsed()) {
+                  <span>Apply Leave</span>
+                }
+              </a>
+            </li>
+            <li>
+              <a
+                routerLink="/leave-management/requests"
+                routerLinkActive="active"
+                class="nav-link fy-sublink d-flex align-items-center justify-content-between"
+                [title]="collapsed() ? 'Leave Requests' : ''"
+                (click)="onNavClick()"
+              >
+                <span class="d-flex align-items-center gap-2">
+                  <i class="bi bi-inbox"></i>
+                  @if (!collapsed()) {
+                    <span>Leave Requests</span>
+                  }
+                </span>
+                @if (!collapsed() && pendingCount() > 0) {
+                  <span class="fy-count-pill">{{ pendingCount() }}</span>
+                }
+              </a>
+            </li>
+            <li>
+              <a
+                routerLink="/leave-management/history"
+                routerLinkActive="active"
+                class="nav-link fy-sublink"
+                [title]="collapsed() ? 'Leave History' : ''"
+                (click)="onNavClick()"
+              >
+                <i class="bi bi-clock-history"></i>
+                @if (!collapsed()) {
+                  <span>Leave History</span>
+                }
+              </a>
+            </li>
+          </ul>
+        }
+      </li>
+
+      <!-- Attendance Management -->
+      <li class="nav-item">
+        <button
+          type="button"
+          class="nav-link fy-nav-link w-100 justify-content-between border-0 bg-transparent text-start"
+          (click)="toggleGroup('attendance')"
+          [title]="collapsed() ? 'Attendance' : ''"
+        >
+          <span class="d-flex align-items-center gap-3">
+            <i class="bi bi-calendar-week"></i>
+            @if (!collapsed()) {
+              <span>Attendance</span>
+            }
+          </span>
+          @if (!collapsed()) {
+            <i
+              class="bi small text-muted"
+              [class.bi-chevron-down]="attendanceOpen()"
+              [class.bi-chevron-right]="!attendanceOpen()"
+            ></i>
+          }
+        </button>
+
+        @if (attendanceOpen() || collapsed()) {
+          <ul class="nav flex-column gap-1" [class.fy-submenu]="!collapsed()">
+            <li>
+              <a
+                routerLink="/attendance/daily"
+                routerLinkActive="active"
+                class="nav-link fy-sublink"
+                [title]="collapsed() ? 'Daily Attendance' : ''"
+                (click)="onNavClick()"
+              >
+                <i class="bi bi-check2-square"></i>
+                @if (!collapsed()) {
+                  <span>Daily Attendance</span>
+                }
+              </a>
+            </li>
+            <li>
+              <a
+                routerLink="/attendance/monthly"
+                routerLinkActive="active"
+                class="nav-link fy-sublink"
+                [title]="collapsed() ? 'Monthly Attendance' : ''"
+                (click)="onNavClick()"
+              >
+                <i class="bi bi-calendar3"></i>
+                @if (!collapsed()) {
+                  <span>Monthly Attendance</span>
+                }
+              </a>
+            </li>
+          </ul>
+        }
+      </li>
+    </ul>
+
+    @if (!collapsed()) {
+      <p class="nav-group-label px-4 mt-4 mb-2">General</p>
+    }
+    <ul class="nav flex-column gap-1 mt-1">
+      <li class="nav-item">
+        <a
+          routerLink="/reports"
+          routerLinkActive="active"
+          class="nav-link fy-nav-link"
+          [title]="collapsed() ? 'Reports' : ''"
+          (click)="onNavClick()"
+        >
+          <i class="bi bi-bar-chart-line"></i>
+          @if (!collapsed()) {
+            <span>Reports</span>
+          }
+        </a>
+      </li>
+
+      <li class="nav-item">
+        <a
+          routerLink="/settings"
+          routerLinkActive="active"
+          class="nav-link fy-nav-link"
+          [title]="collapsed() ? 'Settings' : ''"
+          (click)="onNavClick()"
+        >
+          <i class="bi bi-gear"></i>
+          @if (!collapsed()) {
+            <span>Settings</span>
+          }
+        </a>
+      </li>
+    </ul>
+  </div>
+
+  <!-- Bottom Fernly Swirl HR Queue Card -->
+  @if (!collapsed()) {
+    <div class="fy-swirl mx-3 mb-3 p-3">
+      <span class="swirl-badge">
+        <i class="bi bi-flag-fill"></i>
+      </span>
+      <p class="fw-medium mb-1 mt-2 lh-sm" style="font-size: 1.05rem; max-width: 11em;">
+        Leave Review Queue
+      </p>
+      <p class="mb-3" style="font-size: 0.75rem; color: #c7d9ea;">
+        {{ pendingCount() }} pending {{ pendingCount() === 1 ? 'request' : 'requests' }}
+      </p>
+      <a
+        routerLink="/leave-management/requests"
+        [queryParams]="{ status: 'PENDING' }"
+        class="swirl-cta d-block text-center text-decoration-none"
+        (click)="onNavClick()"
+      >
+        Open queue
+      </a>
+    </div>
+  } @else {
+    <div class="p-3 text-center">
+      <button
+        type="button"
+        class="btn btn-sm btn-light border rounded-circle"
+        (click)="toggleCollapse.emit()"
+        title="Expand sidebar"
+        aria-label="Expand sidebar"
+      >
+        <i class="bi bi-chevron-right"></i>
+      </button>
+    </div>
+  }
+</aside>

@@ -1,0 +1,204 @@
+<div class="hr-page-header">
+  <div>
+    <h1 class="hr-page-title">Leave Requests Review Queue</h1>
+    <p class="hr-page-subtitle">Review, approve, reject, or cancel employee leave applications</p>
+  </div>
+  <a routerLink="/leave-management/apply" class="btn btn-hr-primary">
+    <i class="bi bi-plus-lg"></i>Apply Leave
+  </a>
+</div>
+
+<app-error-banner [error]="error()" (retry)="loadData()" />
+
+<!-- Search and Filter Controls -->
+<div class="hr-card p-3 mb-4">
+  <div class="row g-3 align-items-end">
+    <div class="col-12 col-md-3">
+      <label class="form-label" for="lrSearch">Search</label>
+      <input
+        id="lrSearch"
+        type="search"
+        class="form-control"
+        placeholder="Employee name or Request ID..."
+        [ngModel]="searchTerm()"
+        (ngModelChange)="onFilterChange('search', $event)"
+      />
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label" for="lrStatus">Status</label>
+      <select
+        id="lrStatus"
+        class="form-select"
+        [ngModel]="statusFilter()"
+        (ngModelChange)="onFilterChange('status', $event)"
+      >
+        <option value="">All Statuses</option>
+        <option value="PENDING">Pending</option>
+        <option value="APPROVED">Approved</option>
+        <option value="REJECTED">Rejected</option>
+        <option value="CANCELLED">Cancelled</option>
+      </select>
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label" for="lrDept">Department</label>
+      <select
+        id="lrDept"
+        class="form-select"
+        [ngModel]="departmentFilter()"
+        (ngModelChange)="onFilterChange('dept', $event)"
+      >
+        <option value="">All Departments</option>
+        @for (dept of departments(); track dept.departmentId) {
+          <option [value]="dept.departmentId">{{ dept.departmentName }}</option>
+        }
+      </select>
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label" for="lrEmp">Employee</label>
+      <select
+        id="lrEmp"
+        class="form-select"
+        [ngModel]="employeeFilter()"
+        (ngModelChange)="onFilterChange('emp', $event)"
+      >
+        <option value="">All Employees</option>
+        @for (emp of employees(); track emp.employeeId) {
+          <option [value]="emp.employeeId">{{ emp.firstName }} {{ emp.lastName }}</option>
+        }
+      </select>
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label" for="lrType">Leave Type</label>
+      <select
+        id="lrType"
+        class="form-select"
+        [ngModel]="leaveTypeFilter()"
+        (ngModelChange)="onFilterChange('type', $event)"
+      >
+        <option value="">All Leave Types</option>
+        @for (lt of leaveTypes(); track lt.leaveTypeId) {
+          <option [value]="lt.leaveTypeId">{{ lt.leaveName }}</option>
+        }
+      </select>
+    </div>
+    <div class="col-12 col-md-1">
+      <button type="button" class="btn btn-light border w-100" title="Clear filters" (click)="clearFilters()">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Leave Requests Table -->
+<div class="hr-card overflow-hidden">
+  @if (loading()) {
+    <app-loading-spinner message="Loading leave requests..." />
+  } @else if (filteredRequests().length === 0) {
+    <app-empty-state
+      icon="bi-inbox"
+      title="No Leave Requests Found"
+      description="No leave requests match the selected search or filter criteria."
+      actionLabel="Apply Leave"
+      actionIcon="bi-plus-lg"
+      (action)="goToApply()"
+    />
+  } @else {
+    <div class="table-responsive">
+      <table class="table hr-table align-middle">
+        <thead>
+          <tr>
+            <th class="hr-sortable-th" (click)="toggleSort('leaveRequestId')">
+              Req ID <i [class]="sortIcon('leaveRequestId')"></i>
+            </th>
+            <th class="hr-sortable-th" (click)="toggleSort('employeeName')">
+              Employee <i [class]="sortIcon('employeeName')"></i>
+            </th>
+            <th>Department</th>
+            <th>Leave Type</th>
+            <th class="hr-sortable-th" (click)="toggleSort('fromDate')">
+              From Date <i [class]="sortIcon('fromDate')"></i>
+            </th>
+            <th>To Date</th>
+            <th class="hr-sortable-th" (click)="toggleSort('totalDays')">
+              Days <i [class]="sortIcon('totalDays')"></i>
+            </th>
+            <th>Reason</th>
+            <th class="hr-sortable-th" (click)="toggleSort('status')">
+              Status <i [class]="sortIcon('status')"></i>
+            </th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (req of pagedRequests(); track req.leaveRequestId) {
+            <tr>
+              <td class="fw-semibold text-muted">#{{ req.leaveRequestId }}</td>
+              <td>
+                <div class="fw-semibold">{{ req.employeeName }}</div>
+                @if (req.employeeCode) {
+                  <div class="small text-muted">{{ req.employeeCode }}</div>
+                }
+              </td>
+              <td>{{ req.departmentName || '—' }}</td>
+              <td>{{ req.leaveTypeName }}</td>
+              <td>{{ req.fromDate | hrDate }}</td>
+              <td>{{ req.toDate | hrDate }}</td>
+              <td><span class="badge bg-light text-dark border">{{ req.totalDays }}d</span></td>
+              <td class="small text-truncate" style="max-width: 180px;" [title]="req.reason">
+                {{ req.reason }}
+              </td>
+              <td><app-status-badge [status]="req.status" /></td>
+              <td class="text-end text-nowrap">
+                <div class="btn-group btn-group-sm">
+                  <a
+                    [routerLink]="['/leave-management/details', req.leaveRequestId]"
+                    class="btn btn-outline-secondary"
+                    title="View request details"
+                  >
+                    <i class="bi bi-eye"></i>
+                  </a>
+                  @if (req.status === 'PENDING') {
+                    <button
+                      type="button"
+                      class="btn btn-outline-success"
+                      title="Approve request"
+                      (click)="reviewRequest(req, 'APPROVED')"
+                    >
+                      <i class="bi bi-check-lg"></i>
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-outline-danger"
+                      title="Reject request"
+                      (click)="reviewRequest(req, 'REJECTED')"
+                    >
+                      <i class="bi bi-x-lg"></i>
+                    </button>
+                  }
+                  @if (req.status === 'PENDING' || req.status === 'APPROVED') {
+                    <button
+                      type="button"
+                      class="btn btn-outline-secondary"
+                      title="Cancel leave request"
+                      (click)="reviewRequest(req, 'CANCELLED')"
+                    >
+                      <i class="bi bi-slash-circle"></i>
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <app-table-pagination
+      [totalItems]="filteredRequests().length"
+      [currentPage]="currentPage()"
+      [pageSize]="pageSize()"
+      (pageChange)="currentPage.set($event)"
+      (pageSizeChange)="onPageSizeChange($event)"
+    />
+  }
+</div>

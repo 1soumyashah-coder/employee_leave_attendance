@@ -1,0 +1,204 @@
+<div class="hr-page-header">
+  <div>
+    <h1 class="hr-page-title">Monthly Attendance View</h1>
+    <p class="hr-page-subtitle">Employee-wise monthly attendance calendar and detailed attendance register</p>
+  </div>
+  <button type="button" class="btn btn-light border" (click)="loadData()" [disabled]="loading()">
+    <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+  </button>
+</div>
+
+<app-error-banner [error]="error()" (retry)="loadData()" />
+
+<!-- Employee, Month, Year Selectors -->
+<div class="hr-card p-3 mb-4">
+  <div class="row g-3 align-items-end">
+    <div class="col-12 col-md-5">
+      <label class="form-label" for="maEmployee">Employee</label>
+      <select
+        id="maEmployee"
+        class="form-select"
+        [ngModel]="selectedEmployeeId()"
+        (ngModelChange)="selectedEmployeeId.set(+$event)"
+      >
+        <option [ngValue]="0" disabled>Select an employee...</option>
+        @for (emp of employees(); track emp.employeeId) {
+          <option [ngValue]="emp.employeeId">
+            {{ emp.firstName }} {{ emp.lastName }} ({{ emp.employeeCode }})
+          </option>
+        }
+      </select>
+    </div>
+
+    <div class="col-6 col-md-3">
+      <label class="form-label" for="maMonth">Month</label>
+      <select
+        id="maMonth"
+        class="form-select"
+        [ngModel]="selectedMonth()"
+        (ngModelChange)="selectedMonth.set(+$event)"
+      >
+        @for (m of months; track m.value) {
+          <option [ngValue]="m.value">{{ m.label }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="col-6 col-md-2">
+      <label class="form-label" for="maYear">Year</label>
+      <select
+        id="maYear"
+        class="form-select"
+        [ngModel]="selectedYear()"
+        (ngModelChange)="selectedYear.set(+$event)"
+      >
+        @for (y of years; track y) {
+          <option [ngValue]="y">{{ y }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="col-12 col-md-2 text-md-end small text-muted">
+      Recorded days: <strong>{{ monthlyRecords().length }}</strong> / {{ daysInSelectedMonth() }}
+    </div>
+  </div>
+</div>
+
+@if (loading()) {
+  <div class="hr-card p-4">
+    <app-loading-spinner message="Loading monthly attendance data..." />
+  </div>
+} @else if (!selectedEmployeeId()) {
+  <div class="hr-card">
+    <app-empty-state
+      icon="bi-person-badge"
+      title="Select an Employee"
+      description="Choose an employee above to view their monthly attendance calendar and records."
+    />
+  </div>
+} @else {
+  <!-- Summary Counts -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3 col-lg">
+      <div class="hr-card p-3 border-start border-4 border-success">
+        <div class="small text-muted fw-semibold">Present Days</div>
+        <div class="fs-3 fw-bold text-success">{{ counts().present }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3 col-lg">
+      <div class="hr-card p-3 border-start border-4 border-danger">
+        <div class="small text-muted fw-semibold">Absent Days</div>
+        <div class="fs-3 fw-bold text-danger">{{ counts().absent }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3 col-lg">
+      <div class="hr-card p-3 border-start border-4 border-warning">
+        <div class="small text-muted fw-semibold">Half Days</div>
+        <div class="fs-3 fw-bold text-warning">{{ counts().halfDay }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3 col-lg">
+      <div class="hr-card p-3 border-start border-4 border-primary">
+        <div class="small text-muted fw-semibold">Leave Days</div>
+        <div class="fs-3 fw-bold text-primary">{{ counts().onLeave }}</div>
+      </div>
+    </div>
+    <div class="col-12 col-md-12 col-lg">
+      <div class="hr-card p-3 border-start border-4 border-dark">
+        <div class="small text-muted fw-semibold">Total Logged</div>
+        <div class="fs-3 fw-bold text-dark">{{ monthlyRecords().length }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Calendar Visualization -->
+  <div class="hr-card p-3 p-md-4 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <h6 class="fw-bold mb-0">
+        <i class="bi bi-calendar3 me-2 text-primary"></i>
+        {{ selectedMonthName() }} {{ selectedYear() }} Attendance Calendar
+      </h6>
+      <div class="d-flex flex-wrap gap-2 small">
+        <span class="badge bg-success-subtle text-success">Present</span>
+        <span class="badge bg-danger-subtle text-danger">Absent</span>
+        <span class="badge bg-warning-subtle text-warning">Half Day</span>
+        <span class="badge bg-primary-subtle text-primary">On Leave</span>
+        <span class="badge bg-light text-muted border">No Record</span>
+      </div>
+    </div>
+
+    <div class="calendar-grid">
+      @for (dayName of weekDays; track dayName) {
+        <div class="calendar-header">{{ dayName }}</div>
+      }
+
+      @for (cell of calendarCells(); track $index) {
+        @if (cell.day === null) {
+          <div class="calendar-cell calendar-cell-empty"></div>
+        } @else {
+          <div class="calendar-cell" [class]="cellStatusClass(cell.record)">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <span class="day-number">{{ cell.day }}</span>
+              @if (cell.record) {
+                <app-status-badge [status]="cell.record.attendanceStatus" />
+              }
+            </div>
+            @if (cell.record) {
+              <div class="small text-muted mt-1">
+                @if (cell.record.checkInTime || cell.record.checkOutTime) {
+                  <div>{{ cell.record.checkInTime || '--:--' }} &ndash; {{ cell.record.checkOutTime || '--:--' }}</div>
+                }
+                @if (cell.record.remarks) {
+                  <div class="text-truncate" [title]="cell.record.remarks">{{ cell.record.remarks }}</div>
+                }
+              </div>
+            } @else {
+              <div class="small text-muted opacity-50 mt-2">No entry</div>
+            }
+          </div>
+        }
+      }
+    </div>
+  </div>
+
+  <!-- Detailed Monthly Records Table -->
+  <div class="hr-card overflow-hidden">
+    <div class="px-3 px-md-4 py-3 border-bottom bg-light">
+      <h6 class="fw-bold mb-0">Detailed Monthly Attendance Records</h6>
+    </div>
+    @if (monthlyRecords().length === 0) {
+      <app-empty-state
+        icon="bi-calendar-x"
+        title="No Attendance Recorded This Month"
+        description="No attendance records exist in the backend for this employee during the selected month."
+      />
+    } @else {
+      <div class="table-responsive">
+        <table class="table hr-table align-middle">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Date</th>
+              <th>Check-In</th>
+              <th>Check-Out</th>
+              <th>Status</th>
+              <th>Remarks</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (rec of monthlyRecords(); track rec.attendanceId) {
+              <tr>
+                <td class="text-muted">#{{ rec.attendanceId }}</td>
+                <td class="fw-semibold">{{ rec.attendanceDate | hrDate }}</td>
+                <td>{{ rec.checkInTime || '—' }}</td>
+                <td>{{ rec.checkOutTime || '—' }}</td>
+                <td><app-status-badge [status]="rec.attendanceStatus" /></td>
+                <td class="small text-muted">{{ rec.remarks || '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+}

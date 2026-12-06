@@ -1,0 +1,113 @@
+<div class="p-1">
+  <div class="d-flex align-items-center justify-content-between px-3 pt-3 pb-2 border-bottom">
+    <h5 class="mb-0 fw-bold" style="color: var(--hr-navy);">
+      <i class="bi bi-building me-2"></i>
+      {{ isEdit ? 'Edit Department' : 'Add New Department' }}
+    </h5>
+    <button type="button" class="btn-close" aria-label="Close" (click)="dialogRef.close(false)"></button>
+  </div>
+
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <mat-dialog-content class="pt-3">
+      @if (apiError()) {
+        <div class="alert alert-danger py-2 px-3 small mb-3">
+          <strong>{{ apiError()!.title }}:</strong> {{ apiError()!.message }}
+        </div>
+      }
+
+      <div class="row g-3">
+        <div class="col-12 col-sm-5">
+          <label class="form-label" for="deptCode">Department Code <span class="text-danger">*</span></label>
+          <input
+            id="deptCode"
+            type="text"
+            class="form-control text-uppercase"
+            formControlName="departmentCode"
+            placeholder="e.g. ENG"
+            maxlength="20"
+            [class.is-invalid]="isInvalid('departmentCode')"
+          />
+          @if (isInvalid('departmentCode')) {
+            <div class="invalid-feedback">
+              @if (form.controls.departmentCode.hasError('required') || form.controls.departmentCode.hasError('whitespace')) {
+                Department code is required.
+              } @else if (form.controls.departmentCode.hasError('pattern')) {
+                Use alphanumeric characters, hyphens, or underscores only.
+              } @else {
+                Maximum 20 characters allowed.
+              }
+            </div>
+          }
+        </div>
+
+        <div class="col-12 col-sm-7">
+          <label class="form-label" for="deptName">Department Name <span class="text-danger">*</span></label>
+          <input
+            id="deptName"
+            type="text"
+            class="form-control"
+            formControlName="departmentName"
+            placeholder="e.g. Engineering"
+            maxlength="100"
+            [class.is-invalid]="isInvalid('departmentName')"
+          />
+          @if (isInvalid('departmentName')) {
+            <div class="invalid-feedback">
+              @if (form.controls.departmentName.hasError('required') || form.controls.departmentName.hasError('whitespace')) {
+                Department name must not be blank.
+              } @else if (form.controls.departmentName.hasError('minlength')) {
+                Department name must be at least 2 characters.
+              } @else {
+                Maximum 100 characters allowed.
+              }
+            </div>
+          }
+        </div>
+
+        <div class="col-12">
+          <label class="form-label" for="deptLocation">Location <span class="text-danger">*</span></label>
+          <input
+            id="deptLocation"
+            type="text"
+            class="form-control"
+            formControlName="location"
+            placeholder="e.g. Building A, Floor 3"
+            maxlength="100"
+            [class.is-invalid]="isInvalid('location')"
+          />
+          @if (isInvalid('location')) {
+            <div class="invalid-feedback">
+              @if (form.controls.location.hasError('required') || form.controls.location.hasError('whitespace')) {
+                Location is required.
+              } @else if (form.controls.location.hasError('minlength')) {
+                Please enter a valid location (at least 2 characters).
+              } @else {
+                Maximum 100 characters allowed.
+              }
+            </div>
+          }
+        </div>
+
+        <div class="col-12">
+          <div class="form-check form-switch">
+            <input id="deptActive" type="checkbox" class="form-check-input" formControlName="active" />
+            <label class="form-check-label fw-medium" for="deptActive">Department is Active</label>
+          </div>
+        </div>
+      </div>
+    </mat-dialog-content>
+
+    <mat-dialog-actions align="end" class="px-3 pb-3 pt-2 border-top gap-2">
+      <button type="button" class="btn btn-light border" (click)="dialogRef.close(false)" [disabled]="saving()">
+        Cancel
+      </button>
+      <button type="submit" class="btn btn-hr-primary" [disabled]="form.invalid || saving()">
+        @if (saving()) {
+          <span class="spinner-border spinner-border-sm"></span> Saving...
+        } @else {
+          <i class="bi bi-check2"></i> {{ isEdit ? 'Update Department' : 'Create Department' }}
+        }
+      </button>
+    </mat-dialog-actions>
+  </form>
+</div>

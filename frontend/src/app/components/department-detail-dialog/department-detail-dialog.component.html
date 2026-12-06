@@ -1,0 +1,77 @@
+<div class="p-1">
+  <div class="d-flex align-items-center justify-content-between px-3 pt-3 pb-2 border-bottom">
+    <div>
+      <h5 class="mb-0 fw-bold" style="color: var(--hr-navy);">
+        {{ data.department.departmentName }}
+      </h5>
+      <span class="small text-muted">Department Details &amp; Assigned Workforce</span>
+    </div>
+    <button type="button" class="btn-close" aria-label="Close" (click)="dialogRef.close()"></button>
+  </div>
+
+  <mat-dialog-content class="pt-3">
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-sm-3">
+        <div class="small text-muted">Department ID</div>
+        <div class="fw-semibold">#{{ data.department.departmentId }}</div>
+      </div>
+      <div class="col-6 col-sm-3">
+        <div class="small text-muted">Code</div>
+        <div><span class="hr-code-chip">{{ data.department.departmentCode }}</span></div>
+      </div>
+      <div class="col-6 col-sm-3">
+        <div class="small text-muted">Location</div>
+        <div class="fw-semibold">{{ data.department.location || '—' }}</div>
+      </div>
+      <div class="col-6 col-sm-3">
+        <div class="small text-muted">Status</div>
+        <div><app-status-badge [status]="data.department.active" /></div>
+      </div>
+    </div>
+
+    <h6 class="fw-bold mb-2">
+      Assigned Employees ({{ data.employees.length }})
+    </h6>
+
+    @if (data.employees.length === 0) {
+      <div class="alert alert-light border small text-muted mb-0">
+        No employees are currently assigned to this department.
+      </div>
+    } @else {
+      <div class="table-responsive border rounded-3" style="max-height: 240px;">
+        <table class="table table-sm hr-table mb-0">
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Employee</th>
+              <th>Designation</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (emp of data.employees; track emp.employeeId) {
+              <tr>
+                <td><span class="hr-code-chip">{{ emp.employeeCode }}</span></td>
+                <td>
+                  <a
+                    [routerLink]="['/employees', emp.employeeId]"
+                    class="text-decoration-none fw-semibold"
+                    (click)="dialogRef.close()"
+                  >
+                    {{ emp.firstName }} {{ emp.lastName }}
+                  </a>
+                </td>
+                <td>{{ emp.designation }}</td>
+                <td><app-status-badge [status]="emp.status" /></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end" class="px-3 pb-3 pt-2 border-top">
+    <button type="button" class="btn btn-hr-primary" (click)="dialogRef.close()">Close</button>
+  </mat-dialog-actions>
+</div>

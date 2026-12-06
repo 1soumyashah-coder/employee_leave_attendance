@@ -1,0 +1,39 @@
+.appearance-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  height: 44px;
+  border-radius: 999px;
+  border: 0;
+  padding: 0 1rem 0 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  background-color: var(--hr-muted);
+  color: var(--hr-text-muted);
+  box-shadow: inset 0 0 0 1.5px var(--hr-border);
+  transition: background-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+}
+
+.appearance-pill.active {
+  background-color: var(--hr-soft);
+  color: var(--hr-text);
+  box-shadow: inset 0 0 0 2px var(--fy-600);
+}
+
+.pill-icon,
+.swatch-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+}
+
+.pill-icon {
+  background-color: var(--hr-surface);
+}
+
+.appearance-pill.active .pill-icon {
+  background: linear-gradient(180deg, var(--fy-700), var(--fy-950));
+  color: #ffffff;
+}

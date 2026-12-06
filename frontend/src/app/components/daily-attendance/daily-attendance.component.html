@@ -1,0 +1,322 @@
+<div class="hr-page-header">
+  <div>
+    <h1 class="hr-page-title">Daily Attendance Entry &amp; Log</h1>
+    <p class="hr-page-subtitle">Record daily employee attendance, check-in/out timings, and corrections</p>
+  </div>
+  <button type="button" class="btn btn-light border" (click)="loadData()" [disabled]="loading()">
+    <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+  </button>
+</div>
+
+<app-error-banner [error]="error()" (retry)="loadData()" />
+
+<!-- Attendance Entry / Edit Form -->
+<div class="hr-card p-4 mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-2 border-bottom">
+    <h5 class="fw-bold mb-0" style="color: var(--hr-navy);">
+      <i class="bi" [class.bi-pencil-square]="editingId()" [class.bi-plus-square]="!editingId()"></i>
+      <span class="ms-2">
+        {{ editingId() ? 'Correct Attendance Record #' + editingId() : 'Record Daily Attendance' }}
+      </span>
+    </h5>
+    @if (editingId()) {
+      <button type="button" class="btn btn-sm btn-outline-secondary" (click)="cancelEdit()">
+        <i class="bi bi-x-lg me-1"></i>Cancel Edit
+      </button>
+    }
+  </div>
+
+  @if (submitError()) {
+    <div class="alert alert-danger py-2 px-3 small mb-3">
+      <strong>{{ submitError()!.title }}:</strong> {{ submitError()!.message }}
+    </div>
+  }
+
+  @if (!editingId() && duplicateMatch()) {
+    <div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 px-3 small mb-3">
+      <div>
+        <i class="bi bi-exclamation-triangle-fill me-1"></i>
+        An attendance record (#{{ duplicateMatch()!.attendanceId }}) already exists for this employee on
+        <strong>{{ duplicateMatch()!.attendanceDate }}</strong>.
+      </div>
+      <button type="button" class="btn btn-sm btn-warning text-dark fw-semibold" (click)="startEdit(duplicateMatch()!)">
+        Load Record for Correction
+      </button>
+    </div>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <div class="row g-3">
+      <div class="col-12 col-md-4">
+        <label class="form-label" for="attEmployee">Employee <span class="text-danger">*</span></label>
+        <select
+          id="attEmployee"
+          class="form-select"
+          formControlName="employeeId"
+          [class.is-invalid]="isInvalid('employeeId')"
+        >
+          <option [ngValue]="0" disabled>Select employee...</option>
+          @for (emp of activeOrEditingEmployees(); track emp.employeeId) {
+            <option [ngValue]="emp.employeeId">
+              {{ emp.firstName }} {{ emp.lastName }} ({{ emp.employeeCode }})
+            </option>
+          }
+        </select>
+        @if (isInvalid('employeeId')) {
+          <div class="invalid-feedback">Please select an employee.</div>
+        }
+      </div>
+
+      <div class="col-6 col-md-2">
+        <label class="form-label" for="attDate">Attendance Date <span class="text-danger">*</span></label>
+        <input
+          id="attDate"
+          type="date"
+          class="form-control"
+          formControlName="attendanceDate"
+          [class.is-invalid]="isInvalid('attendanceDate')"
+        />
+        @if (isInvalid('attendanceDate')) {
+          <div class="invalid-feedback">Date is required.</div>
+        }
+      </div>
+
+      <div class="col-6 col-md-2">
+        <label class="form-label" for="attStatus">Status <span class="text-danger">*</span></label>
+        <select id="attStatus" class="form-select" formControlName="attendanceStatus">
+          <option value="PRESENT">Present</option>
+          <option value="ABSENT">Absent</option>
+          <option value="HALF_DAY">Half Day</option>
+          <option value="ON_LEAVE">On Leave</option>
+        </select>
+      </div>
+
+      <div class="col-6 col-md-2">
+        <label class="form-label" for="attCheckIn">Check-In</label>
+        <input id="attCheckIn" type="time" class="form-control" formControlName="checkInTime" />
+      </div>
+
+      <div class="col-6 col-md-2">
+        <label class="form-label" for="attCheckOut">Check-Out</label>
+        <input
+          id="attCheckOut"
+          type="time"
+          class="form-control"
+          formControlName="checkOutTime"
+          [class.is-invalid]="form.hasError('timeRangeInvalid')"
+        />
+        @if (form.hasError('timeRangeInvalid')) {
+          <div class="invalid-feedback">Check-Out cannot be earlier than Check-In.</div>
+        }
+      </div>
+
+      <div class="col-12 col-md-9">
+        <label class="form-label" for="attRemarks">Remarks</label>
+        <input
+          id="attRemarks"
+          type="text"
+          class="form-control"
+          formControlName="remarks"
+          placeholder="Optional attendance or correction remarks..."
+          maxlength="250"
+        />
+      </div>
+
+      <div class="col-12 col-md-3 d-flex align-items-end justify-content-end gap-2">
+        <button type="submit" class="btn btn-hr-primary w-100" [disabled]="form.invalid || saving()">
+          @if (saving()) {
+            <span class="spinner-border spinner-border-sm"></span> Saving...
+          } @else {
+            <i class="bi bi-check2"></i> {{ editingId() ? 'Update Attendance' : 'Save Attendance' }}
+          }
+        </button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<!-- Detail View Card -->
+@if (selectedDetail()) {
+  <div class="hr-card p-4 mb-4 border-primary border-opacity-25">
+    <div class="d-flex justify-content-between align-items-start mb-2">
+      <div>
+        <h6 class="fw-bold mb-0">
+          Attendance Record #{{ selectedDetail()!.attendanceId }} &mdash; {{ selectedDetail()!.employeeName }}
+        </h6>
+        <span class="small text-muted">{{ selectedDetail()!.employeeCode }} &middot; {{ selectedDetail()!.departmentName }}</span>
+      </div>
+      <button type="button" class="btn-close" aria-label="Close details" (click)="selectedDetail.set(null)"></button>
+    </div>
+    <div class="row g-3 small mt-1">
+      <div class="col-6 col-md-2">
+        <span class="text-muted">Date:</span> <strong>{{ selectedDetail()!.attendanceDate | hrDate }}</strong>
+      </div>
+      <div class="col-6 col-md-2">
+        <span class="text-muted">Check-In:</span> <strong>{{ selectedDetail()!.checkInTime || '—' }}</strong>
+      </div>
+      <div class="col-6 col-md-2">
+        <span class="text-muted">Check-Out:</span> <strong>{{ selectedDetail()!.checkOutTime || '—' }}</strong>
+      </div>
+      <div class="col-6 col-md-2">
+        <span class="text-muted">Status:</span> <app-status-badge [status]="selectedDetail()!.attendanceStatus" />
+      </div>
+      <div class="col-12 col-md-4">
+        <span class="text-muted">Remarks:</span> {{ selectedDetail()!.remarks || '—' }}
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Search & Filter Bar -->
+<div class="hr-card p-3 mb-3">
+  <div class="row g-3 align-items-end">
+    <div class="col-12 col-md-3">
+      <label class="form-label" for="attSearch">Search Employee</label>
+      <input
+        id="attSearch"
+        type="search"
+        class="form-control"
+        placeholder="Name, code, or ID..."
+        [ngModel]="searchTerm()"
+        (ngModelChange)="onFilterChange('search', $event)"
+      />
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label" for="attFilterDate">Filter Date</label>
+      <input
+        id="attFilterDate"
+        type="date"
+        class="form-control"
+        [ngModel]="dateFilter()"
+        (ngModelChange)="onFilterChange('date', $event)"
+      />
+    </div>
+    <div class="col-6 col-md-3">
+      <label class="form-label" for="attFilterDept">Department</label>
+      <select
+        id="attFilterDept"
+        class="form-select"
+        [ngModel]="departmentFilter()"
+        (ngModelChange)="onFilterChange('dept', $event)"
+      >
+        <option value="">All Departments</option>
+        @for (dept of departments(); track dept.departmentId) {
+          <option [value]="dept.departmentId">{{ dept.departmentName }}</option>
+        }
+      </select>
+    </div>
+    <div class="col-6 col-md-3">
+      <label class="form-label" for="attFilterStatus">Status</label>
+      <select
+        id="attFilterStatus"
+        class="form-select"
+        [ngModel]="statusFilter()"
+        (ngModelChange)="onFilterChange('status', $event)"
+      >
+        <option value="">All Statuses</option>
+        <option value="PRESENT">Present</option>
+        <option value="ABSENT">Absent</option>
+        <option value="HALF_DAY">Half Day</option>
+        <option value="ON_LEAVE">On Leave</option>
+      </select>
+    </div>
+    <div class="col-6 col-md-1">
+      <button type="button" class="btn btn-light border w-100" title="Clear filters" (click)="clearFilters()">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Attendance Table -->
+<div class="hr-card overflow-hidden">
+  @if (loading()) {
+    <app-loading-spinner message="Loading attendance records..." />
+  } @else if (filteredRecords().length === 0) {
+    <app-empty-state
+      icon="bi-calendar-check"
+      title="No Attendance Records Found"
+      description="Use the form above to record daily attendance or adjust your search filters."
+    />
+  } @else {
+    <div class="table-responsive">
+      <table class="table hr-table align-middle">
+        <thead>
+          <tr>
+            <th class="hr-sortable-th" (click)="toggleSort('attendanceId')">
+              ID <i [class]="sortIcon('attendanceId')"></i>
+            </th>
+            <th class="hr-sortable-th" (click)="toggleSort('employeeName')">
+              Employee <i [class]="sortIcon('employeeName')"></i>
+            </th>
+            <th>Code</th>
+            <th>Department</th>
+            <th class="hr-sortable-th" (click)="toggleSort('attendanceDate')">
+              Date <i [class]="sortIcon('attendanceDate')"></i>
+            </th>
+            <th>Check-In</th>
+            <th>Check-Out</th>
+            <th class="hr-sortable-th" (click)="toggleSort('attendanceStatus')">
+              Status <i [class]="sortIcon('attendanceStatus')"></i>
+            </th>
+            <th>Remarks</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (att of pagedRecords(); track att.attendanceId) {
+            <tr>
+              <td class="text-muted fw-medium">#{{ att.attendanceId }}</td>
+              <td class="fw-semibold">{{ att.employeeName }}</td>
+              <td><span class="hr-code-chip">{{ att.employeeCode || '—' }}</span></td>
+              <td>{{ att.departmentName || '—' }}</td>
+              <td>{{ att.attendanceDate | hrDate }}</td>
+              <td>{{ att.checkInTime || '—' }}</td>
+              <td>{{ att.checkOutTime || '—' }}</td>
+              <td><app-status-badge [status]="att.attendanceStatus" /></td>
+              <td class="small text-muted text-truncate" style="max-width: 180px;" [title]="att.remarks || ''">
+                {{ att.remarks || '—' }}
+              </td>
+              <td class="text-end text-nowrap">
+                <div class="btn-group btn-group-sm">
+                  <button
+                    type="button"
+                    class="btn btn-outline-secondary"
+                    title="View details"
+                    (click)="selectedDetail.set(att)"
+                  >
+                    <i class="bi bi-eye"></i>
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-outline-primary"
+                    title="Edit / Correct attendance"
+                    (click)="startEdit(att)"
+                  >
+                    <i class="bi bi-pencil"></i>
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-outline-danger"
+                    title="Delete attendance"
+                    (click)="deleteAttendance(att)"
+                  >
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <app-table-pagination
+      [totalItems]="filteredRecords().length"
+      [currentPage]="currentPage()"
+      [pageSize]="pageSize()"
+      (pageChange)="currentPage.set($event)"
+      (pageSizeChange)="onPageSizeChange($event)"
+    />
+  }
+</div>

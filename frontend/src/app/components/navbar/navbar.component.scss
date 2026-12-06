@@ -1,0 +1,67 @@
+.fy-navbar {
+  min-height: var(--hr-navbar-height);
+  border-radius: var(--hr-shell-radius);
+  background-color: var(--hr-muted);
+  position: relative;
+  z-index: 1020;
+}
+
+.fy-search-pill {
+  height: 44px;
+  border-radius: 999px !important;
+  border: 0 !important;
+  background-color: var(--hr-surface) !important;
+  padding-left: 2.6rem !important;
+  padding-right: 1rem;
+  font-size: 0.92rem;
+}
+
+.fy-circle-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 0;
+  background-color: var(--hr-surface);
+  color: var(--hr-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 1.08rem;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.fy-circle-btn:hover {
+  transform: translateY(-2px);
+  background-color: var(--hr-soft);
+}
+
+.fy-notif-dot {
+  position: absolute;
+  right: 11px;
+  top: 10px;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background-color: var(--hr-danger);
+  box-shadow: 0 0 0 2px var(--hr-surface);
+}
+
+.notif-dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 12px);
+  width: 340px;
+  max-width: 90vw;
+  z-index: 1050;
+  border-radius: 20px;
+}
+
+.notif-list {
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.notif-item:hover {
+  background-color: var(--hr-soft);
+}

@@ -1,0 +1,195 @@
+<div class="p-1">
+  <div class="d-flex align-items-center justify-content-between px-3 pt-3 pb-2 border-bottom">
+    <h5 class="mb-0 fw-bold" style="color: var(--hr-navy);">
+      <i class="bi bi-person-badge me-2"></i>
+      {{ isEdit ? 'Edit Employee' : 'Add New Employee' }}
+    </h5>
+    <button type="button" class="btn-close" aria-label="Close" (click)="dialogRef.close(false)"></button>
+  </div>
+
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <mat-dialog-content class="pt-3">
+      @if (apiError()) {
+        <div class="alert alert-danger py-2 px-3 small mb-3">
+          <strong>{{ apiError()!.title }}:</strong> {{ apiError()!.message }}
+        </div>
+      }
+
+      <div class="row g-3">
+        <div class="col-12 col-md-4">
+          <label class="form-label" for="empCode">Employee Code <span class="text-danger">*</span></label>
+          <input
+            id="empCode"
+            type="text"
+            class="form-control text-uppercase"
+            formControlName="employeeCode"
+            placeholder="e.g. EMP001"
+            maxlength="20"
+            [class.is-invalid]="isInvalid('employeeCode')"
+          />
+          @if (isInvalid('employeeCode')) {
+            <div class="invalid-feedback">
+              @if (form.controls.employeeCode.hasError('required') || form.controls.employeeCode.hasError('whitespace')) {
+                Employee code is required.
+              } @else if (form.controls.employeeCode.hasError('pattern')) {
+                Use letters, numbers, hyphens, or underscores only.
+              } @else {
+                Maximum 20 characters allowed.
+              }
+            </div>
+          }
+        </div>
+
+        <div class="col-12 col-md-4">
+          <label class="form-label" for="empFirstName">First Name <span class="text-danger">*</span></label>
+          <input
+            id="empFirstName"
+            type="text"
+            class="form-control"
+            formControlName="firstName"
+            placeholder="First name"
+            maxlength="60"
+            [class.is-invalid]="isInvalid('firstName')"
+          />
+          @if (isInvalid('firstName')) {
+            <div class="invalid-feedback">First name is required (2–60 characters).</div>
+          }
+        </div>
+
+        <div class="col-12 col-md-4">
+          <label class="form-label" for="empLastName">Last Name <span class="text-danger">*</span></label>
+          <input
+            id="empLastName"
+            type="text"
+            class="form-control"
+            formControlName="lastName"
+            placeholder="Last name"
+            maxlength="60"
+            [class.is-invalid]="isInvalid('lastName')"
+          />
+          @if (isInvalid('lastName')) {
+            <div class="invalid-feedback">Last name is required (1–60 characters).</div>
+          }
+        </div>
+
+        <div class="col-12 col-md-6">
+          <label class="form-label" for="empEmail">Email Address <span class="text-danger">*</span></label>
+          <input
+            id="empEmail"
+            type="email"
+            class="form-control"
+            formControlName="email"
+            placeholder="name@company.com"
+            maxlength="120"
+            [class.is-invalid]="isInvalid('email')"
+          />
+          @if (isInvalid('email')) {
+            <div class="invalid-feedback">
+              @if (form.controls.email.hasError('required')) {
+                Email address is required.
+              } @else {
+                Please enter a valid email address.
+              }
+            </div>
+          }
+        </div>
+
+        <div class="col-12 col-md-6">
+          <label class="form-label" for="empPhone">Phone Number <span class="text-danger">*</span></label>
+          <input
+            id="empPhone"
+            type="tel"
+            class="form-control"
+            formControlName="phone"
+            placeholder="+1 555-010-2000"
+            maxlength="20"
+            [class.is-invalid]="isInvalid('phone')"
+          />
+          @if (isInvalid('phone')) {
+            <div class="invalid-feedback">
+              @if (form.controls.phone.hasError('required') || form.controls.phone.hasError('whitespace')) {
+                Phone number is required.
+              } @else {
+                Please enter a valid phone number (7–15 digits).
+              }
+            </div>
+          }
+        </div>
+
+        <div class="col-12 col-md-6">
+          <label class="form-label" for="empDesignation">Designation <span class="text-danger">*</span></label>
+          <input
+            id="empDesignation"
+            type="text"
+            class="form-control"
+            formControlName="designation"
+            placeholder="e.g. Software Engineer"
+            maxlength="80"
+            [class.is-invalid]="isInvalid('designation')"
+          />
+          @if (isInvalid('designation')) {
+            <div class="invalid-feedback">Designation is required (2–80 characters).</div>
+          }
+        </div>
+
+        <div class="col-12 col-md-6">
+          <label class="form-label" for="empDepartment">Department <span class="text-danger">*</span></label>
+          <select
+            id="empDepartment"
+            class="form-select"
+            formControlName="departmentId"
+            [class.is-invalid]="isInvalid('departmentId')"
+          >
+            <option [ngValue]="0" disabled>Select a department...</option>
+            @for (dept of availableDepartments; track dept.departmentId) {
+              <option [ngValue]="dept.departmentId">
+                {{ dept.departmentName }} ({{ dept.departmentCode }})
+                @if (!dept.active) {
+                  — Inactive
+                }
+              </option>
+            }
+          </select>
+          @if (isInvalid('departmentId')) {
+            <div class="invalid-feedback">Please select a department.</div>
+          }
+        </div>
+
+        <div class="col-12 col-md-6">
+          <label class="form-label" for="empJoiningDate">Joining Date <span class="text-danger">*</span></label>
+          <input
+            id="empJoiningDate"
+            type="date"
+            class="form-control"
+            formControlName="joiningDate"
+            [class.is-invalid]="isInvalid('joiningDate')"
+          />
+          @if (isInvalid('joiningDate')) {
+            <div class="invalid-feedback">Valid joining date is required.</div>
+          }
+        </div>
+
+        <div class="col-12 col-md-6">
+          <label class="form-label" for="empStatus">Employment Status <span class="text-danger">*</span></label>
+          <select id="empStatus" class="form-select" formControlName="status">
+            <option value="ACTIVE">Active</option>
+            <option value="INACTIVE">Inactive</option>
+          </select>
+        </div>
+      </div>
+    </mat-dialog-content>
+
+    <mat-dialog-actions align="end" class="px-3 pb-3 pt-2 border-top gap-2">
+      <button type="button" class="btn btn-light border" (click)="dialogRef.close(false)" [disabled]="saving()">
+        Cancel
+      </button>
+      <button type="submit" class="btn btn-hr-primary" [disabled]="form.invalid || saving()">
+        @if (saving()) {
+          <span class="spinner-border spinner-border-sm"></span> Saving...
+        } @else {
+          <i class="bi bi-check2"></i> {{ isEdit ? 'Update Employee' : 'Create Employee' }}
+        }
+      </button>
+    </mat-dialog-actions>
+  </form>
+</div>

@@ -1,0 +1,159 @@
+<div class="hr-page-header">
+  <div>
+    <h1 class="hr-page-title">Settings</h1>
+    <p class="hr-page-subtitle">Workspace appearance, display preferences, and Spring Boot backend diagnostics</p>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Appearance (Fernly Theme & Accent Switcher) -->
+  <div class="col-12 col-lg-6">
+    <div class="hr-card p-4 h-100">
+      <h5 class="fw-semibold mb-1">Appearance</h5>
+      <p class="small text-muted mb-4">Theme and accent re-tint the entire HRMS workspace live.</p>
+
+      <div class="mb-4">
+        <label class="form-label d-block mb-2">Theme</label>
+        <div class="d-flex flex-wrap gap-2">
+          <button
+            type="button"
+            class="appearance-pill"
+            [class.active]="uiPrefs.preferences().theme === 'light'"
+            (click)="updateTheme('light')"
+          >
+            <span class="pill-icon"><i class="bi bi-sun"></i></span>
+            Light
+          </button>
+          <button
+            type="button"
+            class="appearance-pill"
+            [class.active]="uiPrefs.preferences().theme === 'dark'"
+            (click)="updateTheme('dark')"
+          >
+            <span class="pill-icon"><i class="bi bi-moon"></i></span>
+            Dark
+          </button>
+        </div>
+      </div>
+
+      <div class="mb-4">
+        <label class="form-label d-block mb-2">Accent</label>
+        <div class="d-flex flex-wrap gap-2">
+          @for (preset of accents; track preset.hex) {
+            <button
+              type="button"
+              class="appearance-pill"
+              [class.active]="uiPrefs.preferences().accentColor.toLowerCase() === preset.hex.toLowerCase()"
+              (click)="updateAccent(preset.hex, preset.label)"
+            >
+              <span class="swatch-dot" [style.background]="preset.hex">
+                @if (uiPrefs.preferences().accentColor.toLowerCase() === preset.hex.toLowerCase()) {
+                  <i class="bi bi-check text-white"></i>
+                }
+              </span>
+              {{ preset.label }}
+            </button>
+          }
+        </div>
+      </div>
+
+      <hr />
+
+      <h6 class="fw-semibold mb-3">Display Preferences</h6>
+
+      <div class="row g-3 mb-3">
+        <div class="col-12 col-sm-6">
+          <label class="form-label" for="prefPageSize">Rows Per Page</label>
+          <select
+            id="prefPageSize"
+            class="form-select"
+            [ngModel]="uiPrefs.preferences().defaultPageSize"
+            (ngModelChange)="updatePageSize($event)"
+          >
+            <option [ngValue]="5">5 rows</option>
+            <option [ngValue]="10">10 rows</option>
+            <option [ngValue]="25">25 rows</option>
+            <option [ngValue]="50">50 rows</option>
+          </select>
+        </div>
+
+        <div class="col-12 col-sm-6">
+          <label class="form-label" for="prefDateFormat">Date Format</label>
+          <select
+            id="prefDateFormat"
+            class="form-select"
+            [ngModel]="uiPrefs.preferences().dateFormat"
+            (ngModelChange)="updateDateFormat($event)"
+          >
+            <option value="mediumDate">Medium (Dec 03, 2026)</option>
+            <option value="shortDate">Short (12/03/2026)</option>
+            <option value="iso">ISO-8601 (2026-12-03)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-check form-switch mb-4">
+        <input
+          id="prefSidebarCollapsed"
+          type="checkbox"
+          class="form-check-input"
+          [ngModel]="uiPrefs.preferences().sidebarCollapsedByDefault"
+          (ngModelChange)="updateSidebarDefault($event)"
+        />
+        <label class="form-check-label" for="prefSidebarCollapsed">
+          Start with sidebar collapsed on desktop
+        </label>
+      </div>
+
+      <button type="button" class="btn fy-ghost btn-sm" (click)="resetPreferences()">
+        <i class="bi bi-arrow-counterclockwise"></i>Reset to Defaults
+      </button>
+    </div>
+  </div>
+
+  <!-- Backend Connectivity Info -->
+  <div class="col-12 col-lg-6">
+    <div class="hr-card p-4 h-100">
+      <h5 class="fw-semibold mb-1">Spring Boot API Connection</h5>
+      <p class="small text-muted mb-4">Verify live connectivity to your backend REST controllers.</p>
+
+      <div class="mb-3">
+        <label class="form-label" for="apiUrlDisplay">Configured API Base URL</label>
+        <input
+          id="apiUrlDisplay"
+          type="text"
+          class="form-control"
+          [value]="apiBaseUrl"
+          readonly
+        />
+        <div class="form-text">
+          Configured in <code>src/environments/environment.ts</code> and <code>environment.development.ts</code>.
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="btn fy-primary mb-3"
+        (click)="checkConnection()"
+        [disabled]="checking()"
+      >
+        @if (checking()) {
+          <span class="spinner-border spinner-border-sm"></span> Testing Connection...
+        } @else {
+          <i class="bi bi-activity"></i> Test Backend Connectivity
+        }
+      </button>
+
+      @if (connectionResult()) {
+        <div
+          class="alert mb-0 rounded-4"
+          [class.alert-success]="connectionResult()!.ok"
+          [class.alert-danger]="!connectionResult()!.ok"
+        >
+          <div class="fw-semibold">{{ connectionResult()!.title }}</div>
+          <div class="small">{{ connectionResult()!.detail }}</div>
+        </div>
+      }
+    </div>
+  </div>
+</div>

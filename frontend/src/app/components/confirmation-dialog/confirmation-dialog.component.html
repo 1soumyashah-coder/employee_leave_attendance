@@ -1,0 +1,49 @@
+<div class="p-1">
+  <div class="d-flex align-items-center gap-2 mb-2 px-3 pt-3">
+    <span class="dialog-icon" [class]="'tone-' + tone">
+      <i [class]="'bi ' + iconClass"></i>
+    </span>
+    <h5 class="mb-0 fw-bold text-dark">{{ data.title }}</h5>
+  </div>
+
+  <mat-dialog-content class="pt-2 pb-3">
+    <p class="text-secondary mb-0">{{ data.message }}</p>
+
+    @if (data.showRemarksInput) {
+      <div class="mt-3">
+        <label class="form-label" for="dialogRemarks">
+          {{ data.remarksLabel || 'Remarks' }}
+          @if (data.remarksRequired) {
+            <span class="text-danger">*</span>
+          }
+        </label>
+        <textarea
+          id="dialogRemarks"
+          class="form-control"
+          rows="3"
+          [formControl]="remarksControl"
+          [placeholder]="data.remarksPlaceholder || 'Enter optional review remarks...'"
+          maxlength="300"
+        ></textarea>
+        @if (remarksControl.invalid && (remarksControl.dirty || remarksControl.touched)) {
+          <div class="invalid-feedback">Please provide remarks before confirming.</div>
+        }
+      </div>
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end" class="px-3 pb-3 gap-2">
+    <button type="button" class="btn btn-light border" (click)="cancel()">
+      {{ data.cancelLabel || 'Cancel' }}
+    </button>
+    <button
+      type="button"
+      class="btn"
+      [class]="confirmButtonClass"
+      [disabled]="data.showRemarksInput && remarksControl.invalid"
+      (click)="confirm()"
+    >
+      {{ data.confirmLabel || 'Confirm' }}
+    </button>
+  </mat-dialog-actions>
+</div>

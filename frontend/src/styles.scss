@@ -1,0 +1,456 @@
+@use '@angular/material/prebuilt-themes/indigo-pink.css';
+@import 'bootstrap/dist/css/bootstrap.min.css';
+@import 'bootstrap-icons/font/bootstrap-icons.css';
+
+:root {
+  --fy-a: #163a6b;
+  --fy-950: color-mix(in srgb, var(--fy-a) 46%, #000);
+  --fy-800: color-mix(in srgb, var(--fy-a) 76%, #000);
+  --fy-700: var(--fy-a);
+  --fy-600: color-mix(in oklab, var(--fy-a) 86%, #fff);
+  --fy-400: color-mix(in oklab, var(--fy-a) 60%, #fff);
+  --fy-100: color-mix(in oklab, var(--fy-a) 13%, #fff);
+
+  --hr-bg: #e9ebe9;
+  --hr-muted: #f5f6f5;
+  --hr-surface: #fdfdfc;
+  --hr-border: #e3e7e4;
+  --hr-text: #131a15;
+  --hr-text-muted: #646d67;
+  --hr-faint: #6c756f;
+  --hr-hatch: #8d9a92;
+
+  --hr-navy: var(--fy-800);
+  --hr-navy-dark: var(--fy-950);
+  --hr-navy-light: var(--fy-600);
+  --hr-accent: var(--fy-700);
+  --hr-accent-soft: var(--fy-100);
+  --hr-soft: var(--fy-100);
+  --hr-line: var(--fy-950);
+  --hr-deep: color-mix(in srgb, var(--fy-950) 55%, #000);
+  --hr-swirl: color-mix(in srgb, var(--fy-400) 22%, transparent);
+
+  --hr-success: #1d7347;
+  --hr-warning: #b06d0a;
+  --hr-danger: #c23b3b;
+  --hr-info: #2f55c9;
+
+  --hr-sidebar-width: 252px;
+  --hr-sidebar-collapsed-width: 82px;
+  --hr-navbar-height: 70px;
+  --hr-radius: 20px;
+  --hr-shell-radius: 26px;
+  --hr-shadow: 0 1px 2px rgb(19 26 21 / 0.04), 0 8px 24px -12px rgb(19 26 21 / 0.1);
+  --hr-shadow-hover: 0 4px 10px rgb(19 26 21 / 0.06), 0 18px 34px -16px rgb(19 26 21 / 0.16);
+}
+
+.fy-root.fy-dark {
+  --hr-bg: #0a0e0b;
+  --hr-muted: #111712;
+  --hr-surface: #172019;
+  --hr-border: #243029;
+  --hr-text: #e7eee9;
+  --hr-text-muted: #9ba69f;
+  --hr-faint: #8d9891;
+  --hr-hatch: #5f6d65;
+  --hr-soft: color-mix(in oklab, var(--fy-a) 24%, #172019);
+  --hr-line: color-mix(in oklab, var(--fy-400) 60%, transparent);
+  --hr-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 14px 30px -16px rgb(0 0 0 / 0.7);
+  --hr-shadow-hover: 0 6px 16px rgb(0 0 0 / 0.45), 0 20px 38px -16px rgb(0 0 0 / 0.8);
+  color-scheme: dark;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--hr-bg);
+  color: var(--hr-text);
+  font-family: 'Plus Jakarta Sans', 'Inter', 'Segoe UI', Roboto, -apple-system, BlinkMacSystemFont, sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+.fy-root {
+  background-color: var(--hr-bg);
+  color: var(--hr-text);
+  min-height: 100dvh;
+}
+
+/* Cards & Surfaces */
+.hr-card {
+  background: var(--hr-surface);
+  border: 1px solid var(--hr-border);
+  border-radius: var(--hr-radius);
+  box-shadow: var(--hr-shadow);
+  color: var(--hr-text);
+  transition: box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1), transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hr-card-interactive:hover {
+  box-shadow: var(--hr-shadow-hover);
+  transform: translateY(-3px);
+}
+
+/* Fernly Hero Gradient & Swirl Surfaces */
+.fy-hero {
+  position: relative;
+  overflow: hidden;
+  color: #f1f8f3 !important;
+  border-color: transparent !important;
+  background: linear-gradient(135deg, var(--fy-800) 0%, var(--fy-950) 100%);
+  box-shadow: 0 14px 30px -16px color-mix(in srgb, var(--fy-950) 70%, transparent);
+}
+
+.fy-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    90% 80% at 100% 100%,
+    color-mix(in srgb, var(--fy-400) 28%, transparent),
+    transparent 60%
+  );
+}
+
+.fy-swirl {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: #eef6f1;
+  background: var(--hr-deep);
+  border-radius: var(--hr-radius);
+}
+
+.fy-swirl::before {
+  content: '';
+  position: absolute;
+  inset: -40%;
+  z-index: -1;
+  background:
+    repeating-radial-gradient(circle at 78% 70%, transparent 0 14px, var(--hr-swirl) 15px 16px),
+    radial-gradient(70% 60% at 85% 85%, var(--fy-700), transparent 70%),
+    radial-gradient(60% 50% at 10% 0%, var(--fy-950), transparent 70%);
+}
+
+/* Page Header Typography (Fernly Rise style) */
+.hr-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.hr-page-title {
+  font-size: clamp(1.65rem, 2.2vw, 2.2rem);
+  font-weight: 600;
+  color: var(--hr-text);
+  margin: 0;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+
+.hr-page-subtitle {
+  color: var(--hr-text-muted);
+  font-size: 0.94rem;
+  margin: 0.35rem 0 0;
+}
+
+/* Fernly Pill Buttons */
+.btn-hr-primary,
+.fy-primary {
+  color: #f2f8f4 !important;
+  background: linear-gradient(180deg, var(--fy-700), var(--fy-950)) !important;
+  border: 0 !important;
+  font-weight: 500;
+  border-radius: 999px !important;
+  padding: 0.58rem 1.25rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), filter 0.15s ease, box-shadow 0.2s ease;
+}
+
+.btn-hr-primary:hover:not(:disabled),
+.fy-primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, var(--fy-600), var(--fy-800)) !important;
+  transform: translateY(-1px);
+  color: #ffffff !important;
+}
+
+.btn-hr-accent {
+  color: #ffffff !important;
+  background-color: var(--fy-700);
+  border-color: var(--fy-700);
+  border-radius: 999px !important;
+  padding: 0.55rem 1.2rem;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.fy-ghost {
+  color: var(--hr-text) !important;
+  background: var(--hr-surface) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1.5px var(--hr-line);
+  border-radius: 999px !important;
+  padding: 0.55rem 1.2rem;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.fy-ghost:hover:not(:disabled) {
+  background: var(--hr-soft) !important;
+}
+
+.fy-chip {
+  color: var(--hr-text);
+  background: var(--hr-surface);
+  border: 0;
+  box-shadow: inset 0 0 0 1.5px var(--hr-line);
+  border-radius: 999px;
+  padding: 0.35rem 0.9rem;
+  font-size: 0.84rem;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  transition: background-color 0.18s ease;
+}
+
+.fy-chip:hover {
+  background: var(--hr-soft);
+}
+
+.btn-light.border {
+  border-radius: 999px !important;
+  background-color: var(--hr-surface);
+  color: var(--hr-text);
+  border-color: var(--hr-border) !important;
+}
+
+.btn-light.border:hover {
+  background-color: var(--hr-soft);
+}
+
+/* Segmented Pill Control */
+.fy-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 5px;
+  border-radius: 999px;
+  background: var(--hr-surface);
+  box-shadow: var(--hr-shadow);
+  border: 1px solid var(--hr-border);
+}
+
+.fy-seg-btn {
+  border: 0;
+  border-radius: 999px;
+  padding: 0.48rem 1.05rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  background: transparent;
+  color: var(--hr-text-muted);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.fy-seg-btn:hover {
+  color: var(--hr-text);
+}
+
+.fy-seg-btn.active {
+  color: #f2f8f4;
+  background: linear-gradient(180deg, var(--fy-700), var(--fy-950));
+}
+
+/* Pastel Avatar Pills */
+.fy-avatar {
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  color: rgb(19 26 21 / 0.82);
+  flex-shrink: 0;
+  letter-spacing: 0.02em;
+}
+
+/* Tables */
+.hr-table {
+  margin-bottom: 0;
+  font-size: 0.9rem;
+  color: var(--hr-text);
+}
+
+.hr-table thead th {
+  background-color: var(--hr-muted);
+  color: var(--hr-faint);
+  font-weight: 600;
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-bottom: 1px solid var(--hr-border);
+  padding: 0.9rem 1rem;
+  white-space: nowrap;
+}
+
+.hr-table tbody td {
+  padding: 0.88rem 1rem;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--hr-border);
+  background-color: var(--hr-surface);
+  color: var(--hr-text);
+}
+
+.hr-table tbody tr:hover td {
+  background-color: var(--hr-soft);
+}
+
+.hr-sortable-th {
+  cursor: pointer;
+  user-select: none;
+}
+
+.hr-sortable-th:hover {
+  color: var(--hr-text);
+}
+
+.hr-code-chip {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background-color: var(--hr-soft);
+  color: var(--fy-700);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.fy-root.fy-dark .hr-code-chip {
+  color: var(--fy-400);
+}
+
+/* Inputs & Forms */
+.form-label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--hr-text-muted);
+  margin-bottom: 0.35rem;
+}
+
+.form-control,
+.form-select {
+  border-radius: 12px;
+  border: 1.5px solid var(--hr-border);
+  background-color: var(--hr-muted);
+  color: var(--hr-text);
+  font-size: 0.92rem;
+  padding: 0.56rem 0.85rem;
+}
+
+.form-control:focus,
+.form-select:focus {
+  background-color: var(--hr-surface);
+  border-color: var(--fy-600);
+  color: var(--hr-text);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--fy-600) 20%, transparent);
+}
+
+.input-group-text {
+  background-color: var(--hr-muted);
+  border-color: var(--hr-border);
+  color: var(--hr-text-muted);
+  border-radius: 12px;
+}
+
+.invalid-feedback {
+  display: block;
+  font-size: 0.8rem;
+}
+
+/* Dark mode overrides for Bootstrap utilities */
+.fy-root.fy-dark .bg-white,
+.fy-root.fy-dark .bg-light {
+  background-color: var(--hr-muted) !important;
+  color: var(--hr-text) !important;
+}
+
+.fy-root.fy-dark .text-dark {
+  color: var(--hr-text) !important;
+}
+
+.fy-root.fy-dark .text-muted,
+.fy-root.fy-dark .text-secondary {
+  color: var(--hr-text-muted) !important;
+}
+
+.fy-root.fy-dark .border,
+.fy-root.fy-dark .border-top,
+.fy-root.fy-dark .border-bottom {
+  border-color: var(--hr-border) !important;
+}
+
+.fy-root.fy-dark .nav-tabs .nav-link.active {
+  background-color: var(--hr-surface);
+  color: var(--hr-text);
+  border-color: var(--hr-border);
+}
+
+/* Scrollbar polish */
+.fy-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--hr-hatch) 55%, transparent) transparent;
+}
+
+/* Snackbar toast styling */
+.mat-mdc-snack-bar-container.snack-success .mdc-snackbar__surface {
+  background-color: var(--fy-950) !important;
+  color: #f1f8f3 !important;
+  border-radius: 999px !important;
+}
+
+.mat-mdc-snack-bar-container.snack-error .mdc-snackbar__surface {
+  background-color: #b91c1c !important;
+  color: #ffffff !important;
+  border-radius: 14px !important;
+}
+
+.mat-mdc-snack-bar-container.snack-warning .mdc-snackbar__surface {
+  background-color: #b45309 !important;
+  color: #ffffff !important;
+  border-radius: 14px !important;
+}
+
+.mat-mdc-snack-bar-container.snack-info .mdc-snackbar__surface {
+  background-color: var(--fy-800) !important;
+  color: #ffffff !important;
+  border-radius: 999px !important;
+}
+
+.mat-mdc-snack-bar-container .mat-mdc-snack-bar-action {
+  color: #e2e8f0 !important;
+}
+
+.mat-mdc-dialog-container .mdc-dialog__surface {
+  border-radius: 22px !important;
+  background-color: var(--hr-surface) !important;
+  color: var(--hr-text) !important;
+}
+
+.cdk-overlay-container {
+  z-index: 1200;
+}
